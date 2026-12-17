@@ -495,10 +495,16 @@
             <div id="care-panel-penanganan" class="care-panel bg-white rounded-3xl p-5 sm:p-6 border border-sage-border shadow-soft space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h3 class="font-display font-bold text-lg text-forest-900">Checklist Penanganan Bertahap</h3>
-                  <p class="text-xs text-sage-muted">Centang langkah yang sudah kamu lakukan.</p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-display font-bold text-lg text-forest-900">Checklist Penanganan Bertahap</h3>
+                    <span id="care-case-closed-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-forest-800 text-[11px] font-bold">
+                      <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-botanical-emerald"></i>
+                      <span>Case Closed</span>
+                    </span>
+                  </div>
+                  <p id="care-steps-subtitle" class="text-xs text-sage-muted">Tambahkan ke Pengingat Perawatan di bawah untuk mulai melacak progres penanganan.</p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div id="care-progress-wrap" class="hidden flex items-center gap-2">
                   <span id="care-progress-text" class="text-xs font-bold text-forest-700">0% Selesai</span>
                   <div class="w-24 h-2 bg-sage-bg rounded-full overflow-hidden">
                     <div id="care-progress-bar" class="h-full bg-botanical-emerald transition-all duration-300" style="width: 0%"></div>
@@ -546,10 +552,14 @@
           </div>
 
           <!-- Action Bar -->
-          <div class="flex flex-wrap gap-3">
-            <button onclick="createRemindersFromDiagnosis()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow-soft transition-all">
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="btn-create-reminders" onclick="createRemindersFromDiagnosis()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow-soft transition-all">
               <i data-lucide="bell-plus" class="w-4 h-4"></i>
               <span>+ Buat Pengingat Perawatan</span>
+            </button>
+            <button id="btn-goto-reminders" onclick="navigateTo('pengingat')" class="hidden inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-forest-50 border border-sage-border text-forest-800 font-bold text-sm shadow-sm transition-all">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i>
+              <span>Lihat di Pengingat</span>
             </button>
           </div>
 
@@ -598,32 +608,55 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="font-display font-bold text-2xl text-forest-900">Pengingat Perawatan</h2>
-              <p class="text-xs sm:text-sm text-sage-muted">Jadwal siram, semprot, dan pupuk agar tanamanmu selalu terawat.</p>
+              <p class="text-xs sm:text-sm text-sage-muted">Pantau progres penanganan tiap tanaman (tersinkron dengan hasil scan) dan jadwal manualmu.</p>
             </div>
             <button onclick="openReminderModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow-sm">
               <i data-lucide="plus" class="w-4 h-4"></i>
-              <span>Tambah Pengingat</span>
+              <span>Tambah Pengingat Manual</span>
             </button>
           </div>
 
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sage-border shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex-1 space-y-1.5">
               <div class="flex items-center justify-between text-xs font-bold">
-                <span class="text-slate-800">Progres Perawatan</span>
+                <span class="text-slate-800">Ringkasan Total Tugas</span>
                 <span id="reminders-progress-label" class="text-forest-700">0 / 0 Selesai</span>
               </div>
               <div class="w-full h-2.5 bg-sage-bg rounded-full overflow-hidden">
                 <div id="reminders-progress-bar" class="h-full bg-botanical-emerald transition-all duration-300" style="width: 0%"></div>
               </div>
+              <div id="reminders-summary-pills" class="flex flex-wrap gap-2 pt-1 text-[11px] font-semibold"></div>
             </div>
             <div class="flex gap-1.5">
               <button onclick="setReminderFilter('ALL')" data-rfilter="ALL" class="rfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold">Semua</button>
-              <button onclick="setReminderFilter('ACTIVE')" data-rfilter="ACTIVE" class="rfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold">Belum</button>
+              <button onclick="setReminderFilter('ACTIVE')" data-rfilter="ACTIVE" class="rfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold">Aktif</button>
               <button onclick="setReminderFilter('DONE')" data-rfilter="DONE" class="rfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold">Selesai</button>
             </div>
           </div>
 
-          <div id="reminders-list" class="space-y-3"></div>
+          <!-- Program Perawatan per Kasus Tanaman (Sinkron dengan Checklist Penanganan) -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-base text-forest-900 flex items-center gap-2">
+                <i data-lucide="sprout" class="w-4 h-4 text-botanical-emerald"></i>
+                <span>Progres Perawatan per Tanaman</span>
+              </h3>
+              <span id="case-groups-count" class="text-xs font-semibold text-sage-muted">0 kasus</span>
+            </div>
+            <div id="reminders-cases-list" class="space-y-4"></div>
+          </div>
+
+          <!-- Pengingat Manual -->
+          <div class="space-y-3 pt-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-base text-forest-900 flex items-center gap-2">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-forest-700"></i>
+                <span>Pengingat Manual</span>
+              </h3>
+              <span id="manual-reminders-count" class="text-xs font-semibold text-sage-muted">0 tugas</span>
+            </div>
+            <div id="reminders-list" class="space-y-3"></div>
+          </div>
         </section>
 
         <!-- ===============================================================
@@ -1807,6 +1840,8 @@ ATURAN WAJIB:
         userId: state.user.id,
         timestamp: new Date().toISOString(),
         image: state.previewBase64,
+        reminderCreated: false,
+        caseClosed: false,
         checkedSteps: [],
         ...diagnosisData
       };
@@ -1822,7 +1857,47 @@ ATURAN WAJIB:
     // =========================================================================
     // 7. HASIL DIAGNOSA & MINI CHAT
     // =========================================================================
+    function isDiagnosisTracked(rec) {
+      if (!rec) return false;
+      return Boolean(rec.reminderCreated) || state.reminders.some(r => r.scanId === rec.id && r.userId === state.user.id);
+    }
+
+    function syncRecordWithReminders(rec) {
+      if (!rec) return;
+      const linked = state.reminders.filter(r => r.scanId === rec.id && r.userId === state.user.id);
+      if (linked.length > 0) {
+        rec.reminderCreated = true;
+        rec.checkedSteps = linked.filter(r => r.done).map(r => r.stepIndex);
+        rec.caseClosed = rec.checkedSteps.length === linked.length;
+      } else if (!rec.reminderCreated) {
+        rec.checkedSteps = [];
+        rec.caseClosed = false;
+      }
+    }
+
+    function updateCreateReminderButton() {
+      const rec = state.activeDiagnosis;
+      const btn = document.getElementById('btn-create-reminders');
+      const gotoBtn = document.getElementById('btn-goto-reminders');
+      if (!btn || !rec) return;
+
+      const tracked = isDiagnosisTracked(rec);
+      if (tracked) {
+        btn.disabled = true;
+        btn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-forest-800 font-bold text-sm cursor-not-allowed opacity-90 transition-all';
+        btn.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-botanical-emerald"></i><span>Pengingat Perawatan Sudah Dibuat</span>`;
+        if (gotoBtn) gotoBtn.classList.remove('hidden');
+      } else {
+        btn.disabled = false;
+        btn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow-soft transition-all';
+        btn.innerHTML = `<i data-lucide="bell-plus" class="w-4 h-4"></i><span>+ Buat Pengingat Perawatan</span>`;
+        if (gotoBtn) gotoBtn.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
     function renderDiagnosisReport(record) {
+      syncRecordWithReminders(record);
       state.activeDiagnosis = record;
       state.followUpMessages = [
         { role: 'model', text: `Halo! Saya sudah memeriksa **${record.nama_kondisi}** pada **${record.nama_tanaman}**. Ada hal yang masih bingung tentang perawatannya?` }
@@ -1859,6 +1934,7 @@ ATURAN WAJIB:
       document.getElementById('res-cause').textContent = record.penyebab_utama || '';
 
       renderCareSteps();
+      updateCreateReminderButton();
 
       document.getElementById('res-remedies-list').innerHTML = (record.ramuan_rumahan || []).map(r => `
         <div class="p-4 rounded-2xl bg-sage-bg/70 border border-sage-border space-y-2">
@@ -1893,19 +1969,45 @@ ATURAN WAJIB:
     function renderCareSteps() {
       const rec = state.activeDiagnosis;
       if (!rec) return;
+      syncRecordWithReminders(rec);
+
+      const tracked = isDiagnosisTracked(rec);
       const steps = rec.langkah_penanganan || [];
       const checked = rec.checkedSteps || [];
       const pct = steps.length ? Math.round((checked.length / steps.length) * 100) : 0;
-      document.getElementById('care-progress-text').textContent = `${pct}% Selesai`;
-      document.getElementById('care-progress-bar').style.width = `${pct}%`;
+      const isClosed = tracked && steps.length > 0 && checked.length === steps.length;
+
+      // Progres hanya muncul setelah "+ Buat Pengingat Perawatan" diklik
+      const progressWrap = document.getElementById('care-progress-wrap');
+      const closedBadge = document.getElementById('care-case-closed-badge');
+      const subtitle = document.getElementById('care-steps-subtitle');
+
+      progressWrap.classList.toggle('hidden', !tracked);
+      closedBadge.classList.toggle('hidden', !isClosed);
+
+      if (tracked) {
+        document.getElementById('care-progress-text').textContent = `${pct}% Selesai`;
+        document.getElementById('care-progress-bar').style.width = `${pct}%`;
+        subtitle.textContent = isClosed
+          ? 'Semua langkah penanganan telah selesai dilakukan (Case Closed).'
+          : 'Centang langkah yang sudah dilakukan — otomatis tersinkron dengan menu Pengingat Perawatan.';
+      } else {
+        subtitle.textContent = 'Klik "+ Buat Pengingat Perawatan" di bawah untuk mulai melacak progres penanganan tanaman ini.';
+      }
 
       document.getElementById('res-steps-list').innerHTML = steps.map((s, idx) => {
-        const done = checked.includes(idx);
+        const done = tracked && checked.includes(idx);
         return `
           <div class="p-4 rounded-2xl border ${done ? 'bg-emerald-50/60 border-emerald-200' : 'bg-white border-sage-border'} flex items-start gap-3.5 transition-all">
-            <button onclick="toggleCareStep(${idx})" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${done ? 'bg-botanical-emerald border-botanical-emerald text-white' : 'border-sage-border'}">
-              ${done ? '<i data-lucide="check" class="w-4 h-4"></i>' : `<span class="text-xs font-bold text-sage-muted">${idx + 1}</span>`}
-            </button>
+            ${tracked ? `
+              <button onclick="toggleSyncedStep('${rec.id}', ${idx})" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all ${done ? 'bg-botanical-emerald border-botanical-emerald text-white' : 'border-sage-border hover:border-forest-600'}">
+                ${done ? '<i data-lucide="check" class="w-4 h-4"></i>' : `<span class="text-xs font-bold text-sage-muted">${idx + 1}</span>`}
+              </button>
+            ` : `
+              <div class="mt-0.5 w-6 h-6 rounded-lg bg-sage-bg border border-sage-border flex items-center justify-center shrink-0">
+                <span class="text-xs font-bold text-forest-800">${idx + 1}</span>
+              </div>
+            `}
             <div class="flex-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <h4 class="font-display font-bold text-sm text-forest-900 ${done ? 'line-through opacity-70' : ''}">${escapeHtml(s.judul)}</h4>
@@ -1919,14 +2021,46 @@ ATURAN WAJIB:
       lucide.createIcons();
     }
 
-    function toggleCareStep(idx) {
-      const rec = state.activeDiagnosis;
-      if (!rec) return;
-      rec.checkedSteps = rec.checkedSteps || [];
-      const i = rec.checkedSteps.indexOf(idx);
-      if (i >= 0) rec.checkedSteps.splice(i, 1); else rec.checkedSteps.push(idx);
+    // Sinkronisasi 2 arah antara Checklist Penanganan Bertahap & Pengingat Perawatan
+    function toggleSyncedStep(scanId, stepIndex) {
+      const rem = state.reminders.find(r => r.scanId === scanId && r.stepIndex === stepIndex && r.userId === state.user.id);
+      if (!rem) return;
+
+      const hist = state.history.find(h => h.id === scanId);
+      const wasClosed = hist ? Boolean(hist.caseClosed) : false;
+
+      rem.done = !rem.done;
+
+      const groupItems = state.reminders.filter(r => r.scanId === scanId && r.userId === state.user.id);
+      const doneIndices = groupItems.filter(r => r.done).map(r => r.stepIndex);
+      const isNowClosed = groupItems.length > 0 && doneIndices.length === groupItems.length;
+
+      if (hist) {
+        hist.reminderCreated = true;
+        hist.checkedSteps = doneIndices;
+        hist.caseClosed = isNowClosed;
+      }
+      if (state.activeDiagnosis && state.activeDiagnosis.id === scanId) {
+        state.activeDiagnosis.reminderCreated = true;
+        state.activeDiagnosis.checkedSteps = doneIndices;
+        state.activeDiagnosis.caseClosed = isNowClosed;
+      }
+
+      saveReminders();
       saveHistory();
-      renderCareSteps();
+
+      if (isNowClosed && !wasClosed) {
+        showToast(`Selamat! Perawatan "${rem.plantName}" selesai 100% — Case Closed!`, 'success');
+      }
+
+      if (state.currentView === 'hasil') {
+        renderCareSteps();
+        updateCreateReminderButton();
+      } else if (state.currentView === 'pengingat') {
+        renderRemindersList();
+      } else if (state.currentView === 'riwayat') {
+        renderHistoryList();
+      }
     }
 
     function switchCareTab(tab) {
@@ -1942,23 +2076,60 @@ ATURAN WAJIB:
     function createRemindersFromDiagnosis() {
       const rec = state.activeDiagnosis;
       if (!rec) return;
-      const today = new Date().toISOString().split('T')[0];
-      const list = rec.rekomendasi_pengingat && rec.rekomendasi_pengingat.length
-        ? rec.rekomendasi_pengingat
-        : [{ judul: `Perawatan ${rec.nama_tanaman}: ${rec.nama_kondisi}`, kategori: 'Penyemprotan' }];
 
-      list.forEach((r, i) => {
-        state.reminders.unshift({
-          id: `rem-${Date.now()}-${i}`,
+      // Cegah duplikasi jika pengingat untuk hasil diagnosa ini sudah pernah dibuat
+      if (isDiagnosisTracked(rec)) {
+        showToast('Pengingat perawatan untuk tanaman ini sudah dibuat.', 'info');
+        updateCreateReminderButton();
+        return;
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      const steps = (rec.langkah_penanganan && rec.langkah_penanganan.length)
+        ? rec.langkah_penanganan
+        : [{ judul: `Rawat ${rec.nama_tanaman}: ${rec.nama_kondisi}`, deskripsi: 'Ikuti panduan perawatan secara rutin.', waktu: 'Hari ini' }];
+
+      // Pastikan langkah tersimpan juga di record jika sebelumnya kosong
+      rec.langkah_penanganan = steps;
+
+      steps.forEach((step, idx) => {
+        state.reminders.push({
+          id: `rem-${rec.id}-step-${idx}`,
           userId: state.user.id,
-          title: r.judul,
-          category: r.kategori || 'Penyiraman',
+          type: 'diagnosis',
+          scanId: rec.id,
+          stepIndex: idx,
+          plantName: rec.nama_tanaman || 'Tanaman Pot',
+          conditionName: rec.nama_kondisi || 'Masalah Tanaman',
+          plantImage: rec.image || '',
+          scanTimestamp: rec.timestamp || new Date().toISOString(),
+          title: step.judul,
+          description: step.deskripsi || '',
+          waktu: step.waktu || '',
+          category: 'Penanganan',
           date: today,
           done: false
         });
       });
+
+      rec.reminderCreated = true;
+      rec.checkedSteps = [];
+      rec.caseClosed = false;
+
+      // Sinkronkan juga ke array state.history
+      const hist = state.history.find(h => h.id === rec.id);
+      if (hist) {
+        hist.langkah_penanganan = steps;
+        hist.reminderCreated = true;
+        hist.checkedSteps = [];
+        hist.caseClosed = false;
+      }
+
       saveReminders();
-      showToast('Pengingat perawatan berhasil ditambahkan!', 'success');
+      saveHistory();
+      renderCareSteps();
+      updateCreateReminderButton();
+      showToast('Pengingat perawatan berhasil dibuat & tersinkron 100% dengan langkah penanganan!', 'success');
     }
 
     function renderFollowUpChat() {
@@ -2023,20 +2194,33 @@ ATURAN WAJIB:
       if (!filtered.length) {
         container.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-3xl border border-sage-border"><p class="font-display font-bold text-slate-800">Belum ada riwayat pemeriksaan</p><p class="text-xs text-sage-muted mt-1">Mulai scan tanamanmu di menu Beranda.</p></div>`;
       } else {
-        container.innerHTML = filtered.map(item => `
-          <div class="bg-white rounded-2xl p-4 border border-sage-border hover:border-forest-600 shadow-soft flex gap-4 items-center transition-all">
-            <img onclick="openHistoryDiagnosis('${item.id}')" src="${item.image}" class="w-20 h-20 rounded-xl object-cover cursor-pointer shrink-0 bg-sage-bg" />
-            <div onclick="openHistoryDiagnosis('${item.id}')" class="flex-1 min-w-0 cursor-pointer">
-              <div class="flex items-center gap-2 mb-1">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getSeverityBadgeClass(item.tingkat_keparahan)}">${escapeHtml(item.tingkat_keparahan)}</span>
-                <span class="text-[11px] text-sage-muted">${formatDateIndo(item.timestamp)}</span>
+        container.innerHTML = filtered.map(item => {
+          syncRecordWithReminders(item);
+          const tracked = isDiagnosisTracked(item);
+          const totalSteps = (item.langkah_penanganan || []).length;
+          const doneSteps = (item.checkedSteps || []).length;
+          const pct = totalSteps ? Math.round((doneSteps / totalSteps) * 100) : 0;
+          const isClosed = tracked && totalSteps > 0 && doneSteps === totalSteps;
+
+          return `
+            <div class="bg-white rounded-2xl p-4 border ${isClosed ? 'border-emerald-300 bg-emerald-50/20' : 'border-sage-border'} hover:border-forest-600 shadow-soft flex gap-4 items-center transition-all">
+              <img onclick="openHistoryDiagnosis('${item.id}')" src="${item.image}" class="w-20 h-20 rounded-xl object-cover cursor-pointer shrink-0 bg-sage-bg" />
+              <div onclick="openHistoryDiagnosis('${item.id}')" class="flex-1 min-w-0 cursor-pointer">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getSeverityBadgeClass(item.tingkat_keparahan)}">${escapeHtml(item.tingkat_keparahan)}</span>
+                  ${tracked ? (isClosed
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-forest-800">✓ Case Closed</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">Progres ${pct}%</span>`
+                  ) : ''}
+                  <span class="text-[11px] text-sage-muted">${formatDateIndo(item.timestamp)}</span>
+                </div>
+                <h4 class="font-display font-bold text-base text-forest-900 truncate">${escapeHtml(item.nama_kondisi)}</h4>
+                <p class="text-xs text-sage-muted truncate">${escapeHtml(item.nama_tanaman)} • ${item.skor_keyakinan}% AI</p>
               </div>
-              <h4 class="font-display font-bold text-base text-forest-900 truncate">${escapeHtml(item.nama_kondisi)}</h4>
-              <p class="text-xs text-sage-muted truncate">${escapeHtml(item.nama_tanaman)} • ${item.skor_keyakinan}% AI</p>
+              <button onclick="confirmDeleteHistory('${item.id}')" class="p-2 rounded-xl text-sage-muted hover:text-botanical-coral hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
             </div>
-            <button onclick="confirmDeleteHistory('${item.id}')" class="p-2 rounded-xl text-sage-muted hover:text-botanical-coral hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
       lucide.createIcons();
     }
@@ -2068,17 +2252,138 @@ ATURAN WAJIB:
 
     function renderRemindersList() {
       const mine = state.reminders.filter(r => r.userId === state.user.id);
-      const done = mine.filter(r => r.done).length;
-      const pct = mine.length ? Math.round((done / mine.length) * 100) : 0;
-      document.getElementById('reminders-progress-label').textContent = `${done} / ${mine.length} Selesai`;
-      document.getElementById('reminders-progress-bar').style.width = `${pct}%`;
+      const totalDone = mine.filter(r => r.done).length;
+      const totalPct = mine.length ? Math.round((totalDone / mine.length) * 100) : 0;
+      document.getElementById('reminders-progress-label').textContent = `${totalDone} / ${mine.length} Selesai (${totalPct}%)`;
+      document.getElementById('reminders-progress-bar').style.width = `${totalPct}%`;
 
-      const filtered = mine.filter(r => state.reminderFilter === 'ACTIVE' ? !r.done : state.reminderFilter === 'DONE' ? r.done : true);
-      const container = document.getElementById('reminders-list');
-      if (!filtered.length) {
-        container.innerHTML = `<div class="text-center py-10 bg-white rounded-3xl border border-sage-border"><p class="font-display font-bold text-slate-800">Belum ada pengingat</p></div>`;
+      // Pisahkan pengingat berbasis kasus tanaman (scanId) dan pengingat manual
+      const diagnosisReminders = mine.filter(r => Boolean(r.scanId));
+      const manualReminders = mine.filter(r => !r.scanId);
+
+      // Kelompokkan pengingat diagnosa berdasarkan scanId (tiap kasus tanaman terpisah)
+      const groupMap = {};
+      diagnosisReminders.forEach(r => {
+        if (!groupMap[r.scanId]) {
+          const hist = state.history.find(h => h.id === r.scanId);
+          groupMap[r.scanId] = {
+            scanId: r.scanId,
+            plantName: r.plantName || hist?.nama_tanaman || 'Tanaman Pot',
+            conditionName: r.conditionName || hist?.nama_kondisi || 'Perawatan Tanaman',
+            plantImage: r.plantImage || hist?.image || '',
+            timestamp: r.scanTimestamp || hist?.timestamp || r.date,
+            items: []
+          };
+        }
+        groupMap[r.scanId].items.push(r);
+      });
+
+      const allGroups = Object.values(groupMap).map(g => {
+        g.items.sort((a, b) => (a.stepIndex ?? 0) - (b.stepIndex ?? 0));
+        const doneCount = g.items.filter(x => x.done).length;
+        const pct = g.items.length ? Math.round((doneCount / g.items.length) * 100) : 0;
+        const isClosed = g.items.length > 0 && doneCount === g.items.length;
+        return { ...g, doneCount, pct, isClosed };
+      }).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+      const activeCasesCount = allGroups.filter(g => !g.isClosed).length;
+      const closedCasesCount = allGroups.filter(g => g.isClosed).length;
+      document.getElementById('reminders-summary-pills').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">${activeCasesCount} Kasus Aktif</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-forest-800">${closedCasesCount} Case Closed</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-sage-bg text-slate-700">${manualReminders.length} Pengingat Manual</span>
+      `;
+
+      // Filter grup kasus tanaman
+      const filteredGroups = allGroups.filter(g =>
+        state.reminderFilter === 'ACTIVE' ? !g.isClosed :
+        state.reminderFilter === 'DONE' ? g.isClosed : true
+      );
+      document.getElementById('case-groups-count').textContent = `${filteredGroups.length} kasus`;
+
+      const casesContainer = document.getElementById('reminders-cases-list');
+      if (!filteredGroups.length) {
+        casesContainer.innerHTML = `
+          <div class="text-center py-9 px-4 bg-white rounded-3xl border border-sage-border">
+            <p class="font-display font-bold text-slate-800 text-sm">Belum ada progres perawatan tanaman</p>
+            <p class="text-xs text-sage-muted mt-1">Scan tanaman lalu klik <strong>+ Buat Pengingat Perawatan</strong> pada halaman hasil diagnosa.</p>
+          </div>
+        `;
       } else {
-        container.innerHTML = filtered.map(r => `
+        casesContainer.innerHTML = filteredGroups.map(g => `
+          <div class="bg-white rounded-3xl p-5 border ${g.isClosed ? 'border-emerald-300 bg-emerald-50/20' : 'border-sage-border'} shadow-soft space-y-4 transition-all">
+            <!-- Header Kasus Tanaman -->
+            <div class="flex items-start justify-between gap-3">
+              <div onclick="openHistoryDiagnosis('${g.scanId}')" class="flex items-center gap-3.5 min-w-0 cursor-pointer group">
+                ${g.plantImage ? `<img src="${g.plantImage}" alt="${escapeHtml(g.plantName)}" class="w-14 h-14 rounded-2xl object-cover shrink-0 border border-sage-border bg-sage-bg" />` : `<div class="w-14 h-14 rounded-2xl bg-forest-50 text-forest-700 flex items-center justify-center shrink-0"><i data-lucide="sprout" class="w-6 h-6"></i></div>`}
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                    <span class="px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-800 text-[11px] font-bold">${escapeHtml(g.plantName)}</span>
+                    ${g.isClosed
+                      ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-forest-800 text-[11px] font-bold"><i data-lucide="check-circle-2" class="w-3 h-3 text-botanical-emerald"></i> Case Closed</span>`
+                      : `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Dalam Perawatan</span>`
+                    }
+                  </div>
+                  <h4 class="font-display font-bold text-base text-forest-900 group-hover:text-forest-600 truncate">${escapeHtml(g.conditionName)}</h4>
+                  <p class="text-[11px] text-sage-muted">Dimulai ${formatDateIndo(g.timestamp)}</p>
+                </div>
+              </div>
+              <button onclick="confirmDeleteCaseReminders('${g.scanId}')" class="p-2 rounded-xl text-sage-muted hover:text-botanical-coral hover:bg-red-50 shrink-0" title="Hapus jadwal kasus ini">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Progress Bar Khusus Tanaman Ini -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="${g.isClosed ? 'text-forest-800' : 'text-slate-700'}">Progres Penanganan</span>
+                <span class="text-forest-700">${g.doneCount} / ${g.items.length} Langkah (${g.pct}%)</span>
+              </div>
+              <div class="w-full h-2 bg-sage-bg rounded-full overflow-hidden">
+                <div class="h-full ${g.isClosed ? 'bg-forest-600' : 'bg-botanical-emerald'} transition-all duration-300" style="width: ${g.pct}%"></div>
+              </div>
+            </div>
+
+            ${g.isClosed ? `
+              <div class="p-3 rounded-2xl bg-emerald-100/70 border border-emerald-200 flex items-center gap-2.5 text-xs font-semibold text-forest-900">
+                <i data-lucide="award" class="w-4 h-4 text-forest-700 shrink-0"></i>
+                <span>Case Closed! Semua tahap penanganan untuk tanaman ini sudah tuntas.</span>
+              </div>
+            ` : ''}
+
+            <!-- Daftar Langkah Penanganan (Identik & Sinkron dengan Hasil Diagnosa) -->
+            <div class="space-y-2.5 pt-1">
+              ${g.items.map(step => `
+                <div class="p-3.5 rounded-2xl border ${step.done ? 'bg-emerald-50/70 border-emerald-200' : 'bg-sage-bg/50 border-sage-border'} flex items-start gap-3 transition-all">
+                  <button onclick="toggleSyncedStep('${g.scanId}', ${step.stepIndex})" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all ${step.done ? 'bg-botanical-emerald border-botanical-emerald text-white' : 'bg-white border-sage-border hover:border-forest-600'}">
+                    ${step.done ? '<i data-lucide="check" class="w-4 h-4"></i>' : `<span class="text-xs font-bold text-sage-muted">${step.stepIndex + 1}</span>`}
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <p class="font-display font-bold text-sm text-forest-900 ${step.done ? 'line-through opacity-70' : ''}">${escapeHtml(step.title)}</p>
+                      ${step.waktu ? `<span class="text-[11px] text-sage-muted font-medium">⏱ ${escapeHtml(step.waktu)}</span>` : ''}
+                    </div>
+                    ${step.description ? `<p class="text-xs text-sage-muted mt-0.5 leading-relaxed ${step.done ? 'opacity-70' : ''}">${escapeHtml(step.description)}</p>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Filter & render pengingat manual
+      const filteredManual = manualReminders.filter(r =>
+        state.reminderFilter === 'ACTIVE' ? !r.done :
+        state.reminderFilter === 'DONE' ? r.done : true
+      );
+      document.getElementById('manual-reminders-count').textContent = `${filteredManual.length} tugas`;
+
+      const container = document.getElementById('reminders-list');
+      if (!filteredManual.length) {
+        container.innerHTML = `<div class="text-center py-8 bg-white rounded-3xl border border-sage-border"><p class="font-display font-bold text-sm text-slate-800">Belum ada pengingat manual</p></div>`;
+      } else {
+        container.innerHTML = filteredManual.map(r => `
           <div class="bg-white rounded-2xl p-4 border border-sage-border shadow-soft flex items-center gap-3.5 ${r.done ? 'opacity-70' : ''}">
             <button onclick="toggleReminderDone('${r.id}')" class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${r.done ? 'bg-botanical-emerald border-botanical-emerald text-white' : 'border-sage-border'}">
               ${r.done ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
@@ -2092,6 +2397,27 @@ ATURAN WAJIB:
         `).join('');
       }
       lucide.createIcons();
+    }
+
+    function confirmDeleteCaseReminders(scanId) {
+      openConfirmModal('Hapus Jadwal Perawatan Kasus Ini?', 'Semua langkah pengingat untuk tanaman ini akan dihapus dan progresnya direset.', () => {
+        state.reminders = state.reminders.filter(r => !(r.scanId === scanId && r.userId === state.user.id));
+        const hist = state.history.find(h => h.id === scanId);
+        if (hist) {
+          hist.reminderCreated = false;
+          hist.checkedSteps = [];
+          hist.caseClosed = false;
+        }
+        if (state.activeDiagnosis && state.activeDiagnosis.id === scanId) {
+          state.activeDiagnosis.reminderCreated = false;
+          state.activeDiagnosis.checkedSteps = [];
+          state.activeDiagnosis.caseClosed = false;
+        }
+        saveReminders();
+        saveHistory();
+        renderRemindersList();
+        showToast('Jadwal perawatan kasus dihapus.', 'info');
+      });
     }
 
     function toggleReminderDone(id) {
