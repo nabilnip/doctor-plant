@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#14532D" />
+  <meta name="description" content="Doctor Plant - Asisten AI Deteksi Dini Penyakit Tanaman & Rekomendasi Perawatan Urban Farming Ramah Pemula." />
+  <title>Doctor Plant — Asisten AI Urban Farming</title>
+
+  <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            display: ['"Outfit"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              50: '#F0FDF4',
+              100: '#DCFCE7',
+              600: '#15803D',
+              700: '#166534',
+              800: '#14532D',
+              900: '#0D3B20',
+            },
+            sage: {
+              bg: '#F4F9F5',
+              border: '#DFECE3',
+              muted: '#64748B',
+            },
+            botanical: {
+              emerald: '#10B981',
+              amber: '#D97706',
+              coral: '#DC2626',
+            }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(20, 83, 45, 0.06)',
+            'card': '0 10px 30px -5px rgba(20, 83, 45, 0.08)',
+            'glow': '0 0 24px rgba(16, 185, 129, 0.25)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #F4F9F5;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F4F9F5; }
+    ::-webkit-scrollbar-thumb { background: #C2D8C8; border-radius: 999px; }
+
+    @keyframes scanLaser {
+      0% { top: 6%; opacity: 0.4; }
+      50% { top: 90%; opacity: 1; }
+      100% { top: 6%; opacity: 0.4; }
+    }
+    .animate-scan-laser { animation: scanLaser 2s ease-in-out infinite; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .glass-bar {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .confidence-ring-circle {
+      transition: stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen selection:bg-emerald-200 selection:text-forest-900">
+
+  <!-- =====================================================================
+       AUTH SCREEN (LOGIN & REGISTER) - SHOWN WHEN NOT LOGGED IN
+       ===================================================================== -->
+  <div id="auth-screen" class="hidden min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-forest-900 via-forest-800 to-emerald-900 relative overflow-hidden">
+    <!-- Decorative Botanical Glows -->
+    <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-emerald-300/15 blur-3xl pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-2xl border border-white/20 overflow-hidden animate-fade-in">
+      <!-- Auth Header -->
+      <div class="bg-gradient-to-r from-forest-900 to-forest-800 px-6 py-7 text-center text-white">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-botanical-emerald text-forest-900 flex items-center justify-center mx-auto mb-3 shadow-glow">
+          <i data-lucide="sprout" class="w-8 h-8"></i>
+        </div>
+        <h1 class="font-display font-extrabold text-2xl tracking-tight">Doctor Plant</h1>
+        <p class="text-xs sm:text-sm text-emerald-100/90 mt-1">Asisten AI Pintar untuk Tanaman Rumahan & Balkon</p>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="p-6 space-y-5">
+        <div class="grid grid-cols-2 p-1 rounded-2xl bg-sage-bg border border-sage-border">
+          <button type="button" onclick="switchAuthTab('login')" id="auth-tab-login" class="py-2.5 rounded-xl text-sm font-bold transition-all">
+            Masuk
+          </button>
+          <button type="button" onclick="switchAuthTab('register')" id="auth-tab-register" class="py-2.5 rounded-xl text-sm font-bold transition-all">
+            Daftar Akun
+          </button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">Email</label>
+            <input id="login-email" type="email" required placeholder="nama@email.com" class="w-full px-4 py-3 rounded-2xl bg-sage-bg border border-sage-border focus:border-forest-600 focus:bg-white focus:outline-none text-sm" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">Kata Sandi</label>
+            <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-2xl bg-sage-bg border border-sage-border focus:border-forest-600 focus:bg-white focus:outline-none text-sm" />
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-forest-800 hover:bg-forest-700 text-white font-display font-bold text-sm shadow-soft active:scale-[0.99] transition-all">
+            Masuk Sekarang
+          </button>
+
+          <!-- Quick Demo Buttons -->
+          <div class="pt-3 border-t border-sage-border space-y-2.5">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-center text-sage-muted">Akses Cepat Demo</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="quickDemoLogin('user@doctorplant.id', 'user123')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-forest-900 transition-all">
+                <i data-lucide="user" class="w-4 h-4 text-forest-700 mb-1"></i>
+                <span class="text-xs font-bold">Demo Pengguna</span>
+                <span class="text-[10px] text-sage-muted">Mode Awam</span>
+              </button>
+              <button type="button" onclick="quickDemoLogin('admin@doctorplant.id', 'admin123')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 transition-all">
+                <i data-lucide="shield-check" class="w-4 h-4 text-forest-800 mb-1"></i>
+                <span class="text-xs font-bold">Demo Admin</span>
+                <span class="text-[10px] text-sage-muted">Kelola AI & Data</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- REGISTER FORM (Pengguna Baru) -->
+        <form id="form-register" onsubmit="handleRegister(event)" class="hidden space-y-4">
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">Nama Lengkap</label>
+            <input id="reg-name" type="text" required placeholder="Contoh: Rina Wijaya" class="w-full px-4 py-3 rounded-2xl bg-sage-bg border border-sage-border focus:border-forest-600 focus:bg-white focus:outline-none text-sm" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">Email</label>
+            <input id="reg-email" type="email" required placeholder="rina@email.com" class="w-full px-4 py-3 rounded-2xl bg-sage-bg border border-sage-border focus:border-forest-600 focus:bg-white focus:outline-none text-sm" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">Kata Sandi</label>
+            <input id="reg-password" type="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-4 py-3 rounded-2xl bg-sage-bg border border-sage-border focus:border-forest-600 focus:bg-white focus:outline-none text-sm" />
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-botanical-emerald hover:bg-emerald-600 text-white font-display font-bold text-sm shadow-soft active:scale-[0.99] transition-all">
+            Daftar Akun Pengguna
+          </button>
+          <p class="text-[11px] text-center text-sage-muted">Akun baru otomatis terdaftar sebagai <strong>Pengguna</strong> dan tersimpan lokal di perangkat Anda.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN APPLICATION SHELL (SHOWN AFTER LOGIN)
+       ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+
+    <!-- DESKTOP SIDEBAR (>=768px) -->
+    <aside class="hidden md:flex md:flex-col md:w-64 lg:w-72 bg-white border-r border-sage-border fixed inset-y-0 left-0 z-30">
+      <div class="p-5 flex items-center gap-3 border-b border-sage-border/80">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-forest-800 to-botanical-emerald flex items-center justify-center text-white shadow-glow shrink-0">
+          <i data-lucide="sprout" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display font-bold text-lg text-forest-900 leading-tight truncate">Doctor Plant</h1>
+          <p id="sidebar-subtitle" class="text-[11px] text-sage-muted font-medium truncate">Smart Urban Farming</p>
+        </div>
+      </div>
+
+      <!-- Dynamic Role-Based Sidebar Navigation -->
+      <nav id="desktop-nav" class="flex-1 px-3.5 py-5 space-y-1.5 overflow-y-auto"></nav>
+
+      <!-- Sidebar Footer: Profile Trigger -->
+      <div class="p-4 border-t border-sage-border/80">
+        <button onclick="openProfileModal()" class="w-full p-3 rounded-2xl bg-sage-bg hover:bg-forest-50 border border-sage-border transition-all flex items-center gap-3 text-left">
+          <div id="sidebar-avatar" class="w-10 h-10 rounded-xl bg-forest-800 text-white font-display font-bold flex items-center justify-center text-sm shrink-0">
+            BS
+          </div>
+          <div class="min-w-0 flex-1">
+            <p id="sidebar-username" class="text-sm font-bold text-slate-800 truncate">Pengguna</p>
+            <p id="sidebar-role-badge" class="text-[11px] font-semibold text-forest-700 truncate">Pengguna</p>
+          </div>
+          <i data-lucide="chevron-up" class="w-4 h-4 text-sage-muted shrink-0"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col md:pl-64 lg:pl-72 min-h-screen pb-24 md:pb-10">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 glass-bar border-b border-sage-border/80 px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+          <!-- Mobile Brand -->
+          <div class="flex items-center gap-2.5 md:hidden">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-forest-800 to-botanical-emerald flex items-center justify-center text-white shadow-sm">
+              <i data-lucide="sprout" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="font-display font-bold text-base text-forest-900 leading-none">Doctor Plant</h1>
+              <span id="mobile-role-sub" class="text-[11px] text-sage-muted font-medium">Mode Pengguna</span>
+            </div>
+          </div>
+
+          <!-- Desktop Page Title -->
+          <div class="hidden md:block">
+            <h2 id="topbar-title" class="font-display font-bold text-xl text-forest-900">Beranda</h2>
+          </div>
+
+          <!-- Right Header Actions -->
+          <div class="flex items-center gap-2.5">
+            <!-- Admin-only AI Status Pill -->
+            <button id="topbar-admin-ai-pill" onclick="navigateTo('admin-ai')" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-forest-800 hover:bg-emerald-100 transition-colors">
+              <span class="w-2 h-2 rounded-full bg-botanical-emerald animate-pulse"></span>
+              <span id="topbar-ai-mode-text">Gemini AI</span>
+            </button>
+
+            <!-- Profile Button -->
+            <button onclick="openProfileModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-sage-border hover:border-forest-600 transition-all shadow-sm">
+              <div id="topbar-avatar" class="w-6 h-6 rounded-full bg-forest-800 text-white text-[10px] font-bold flex items-center justify-center">
+                BS
+              </div>
+              <span id="topbar-username" class="text-xs font-bold text-slate-800 max-w-[100px] truncate">Pengguna</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEWS CONTAINER -->
+      <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-5xl w-full mx-auto">
+
+        <!-- ===============================================================
+             VIEW: BERANDA / SCAN AI (Pengguna: Beranda | Admin: Uji Scan AI)
+             =============================================================== -->
+        <section id="view-scan" class="view-section hidden space-y-6 animate-fade-in">
+          <!-- Hero Greeting Banner (Friendly for Urban Farming Beginners) -->
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-forest-900 via-forest-800 to-forest-600 text-white p-6 sm:p-7 shadow-card">
+            <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-emerald-400/20 blur-2xl pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1.5 max-w-xl">
+                <span id="scan-hero-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold text-emerald-100">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Halo, Budi!
+                </span>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl leading-tight">Cek Kesehatan Tanamanmu</h2>
+                <p class="text-xs sm:text-sm text-emerald-50/90 leading-relaxed">
+                  Foto daun atau batang tanaman pot di balkon/terasmu. AI akan mendeteksi masalahnya dan memberi solusi perawatan dengan bahasa yang mudah dipahami.
+                </p>
+              </div>
+              <div class="hidden sm:flex flex-col items-center justify-center w-28 h-28 rounded-2xl bg-white/10 border border-white/20 shrink-0 text-center p-2">
+                <i data-lucide="scan-line" class="w-9 h-9 text-emerald-300 mb-1"></i>
+                <span class="text-[11px] font-bold text-emerald-100">Cepat & Mudah</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Input Mode Switcher -->
+          <div class="bg-white p-1.5 rounded-2xl border border-sage-border inline-flex w-full sm:w-auto shadow-sm">
+            <button onclick="switchScanMode('camera')" id="scan-tab-camera" class="scan-mode-btn flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>Kamera</span>
+            </button>
+            <button onclick="switchScanMode('upload')" id="scan-tab-upload" class="scan-mode-btn flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all">
+              <i data-lucide="image-plus" class="w-4 h-4"></i>
+              <span>Unggah Foto</span>
+            </button>
+            <button onclick="switchScanMode('demo')" id="scan-tab-demo" class="scan-mode-btn flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span>Foto Contoh</span>
+            </button>
+          </div>
+
+          <!-- Scanner Card -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-sage-border shadow-card space-y-5">
+            <!-- Panel Kamera -->
+            <div id="scan-panel-camera" class="space-y-4">
+              <div class="relative rounded-2xl overflow-hidden bg-forest-900 aspect-[4/3] sm:aspect-[16/10] flex items-center justify-center">
+                <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                <canvas id="camera-canvas" class="hidden"></canvas>
+
+                <!-- Leaf Viewfinder Overlay -->
+                <div id="camera-overlay" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center p-6">
+                  <div class="w-full max-w-[250px] aspect-square border-2 border-dashed border-emerald-300/90 rounded-3xl relative">
+                    <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-forest-900/85 text-emerald-100 text-[11px] font-semibold px-3 py-0.5 rounded-full whitespace-nowrap">
+                      Arahkan ke daun yang bermasalah
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Idle / Blocked Placeholder -->
+                <div id="camera-placeholder" class="text-center p-6 space-y-3 max-w-sm">
+                  <div class="w-14 h-14 rounded-2xl bg-white/10 text-emerald-300 flex items-center justify-center mx-auto">
+                    <i data-lucide="camera" class="w-7 h-7"></i>
+                  </div>
+                  <p id="camera-status-text" class="text-xs sm:text-sm text-emerald-50 font-medium leading-relaxed">
+                    Aktifkan kamera belakang untuk langsung memotret tanaman di pot atau balkonmu.
+                  </p>
+                  <button onclick="startCamera()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-botanical-emerald hover:bg-emerald-400 text-forest-900 font-bold text-sm transition-all">
+                    <i data-lucide="video" class="w-4 h-4"></i>
+                    <span>Aktifkan Kamera</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="camera-controls" class="hidden flex items-center justify-center gap-4">
+                <button onclick="toggleCameraFacing()" class="p-3.5 rounded-2xl bg-sage-bg hover:bg-forest-50 border border-sage-border text-forest-800" title="Ganti Kamera">
+                  <i data-lucide="switch-camera" class="w-5 h-5"></i>
+                </button>
+                <button onclick="capturePhoto()" class="flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow-glow active:scale-95 transition-all">
+                  <i data-lucide="aperture" class="w-5 h-5"></i>
+                  <span>Jepret Foto</span>
+                </button>
+                <button onclick="stopCamera()" class="p-3.5 rounded-2xl bg-sage-bg hover:bg-red-50 border border-sage-border text-sage-muted hover:text-botanical-coral" title="Matikan Kamera">
+                  <i data-lucide="video-off" class="w-5 h-5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Panel Unggah Foto -->
+            <div id="scan-panel-upload" class="hidden">
+              <label for="file-input" id="drop-zone" class="flex flex-col items-center justify-center border-2 border-dashed border-sage-border hover:border-botanical-emerald bg-sage-bg/50 hover:bg-emerald-50/40 rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition-all">
+                <div class="w-14 h-14 rounded-2xl bg-white border border-sage-border text-forest-700 flex items-center justify-center mb-3 shadow-sm">
+                  <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+                </div>
+                <p class="font-display font-bold text-base text-slate-800">Pilih foto dari galeri atau seret ke sini</p>
+                <p class="text-xs sm:text-sm text-sage-muted mt-1">Mendukung JPG, PNG, WEBP • Pastikan cahaya cukup terang</p>
+                <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileSelect(event)" />
+              </label>
+            </div>
+
+            <!-- Panel Foto Contoh -->
+            <div id="scan-panel-demo" class="hidden space-y-3">
+              <p class="text-xs sm:text-sm text-sage-muted">
+                Pilih salah satu foto contoh di bawah ini untuk langsung mencoba deteksi AI Doctor Plant:
+              </p>
+              <div id="demo-samples-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
+            </div>
+
+            <!-- Preview & Scanning Overlay -->
+            <div id="scan-preview-container" class="hidden">
+              <div class="relative rounded-2xl overflow-hidden bg-forest-900 max-h-[360px] flex items-center justify-center border border-sage-border">
+                <img id="scan-preview-img" src="" alt="Preview Tanaman" class="w-full max-h-[360px] object-contain" />
+                <button onclick="clearPreview()" class="absolute top-3 right-3 p-2 rounded-xl bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm" title="Hapus Foto">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Scanning Animation Overlay -->
+                <div id="scanning-overlay" class="hidden absolute inset-0 bg-forest-900/70 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center z-10">
+                  <div class="absolute inset-x-4 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_16px_#10B981] animate-scan-laser"></div>
+                  <div class="w-14 h-14 rounded-2xl bg-white/15 border border-emerald-300/40 flex items-center justify-center mb-3">
+                    <i data-lucide="sparkles" class="w-7 h-7 text-emerald-300 animate-pulse"></i>
+                  </div>
+                  <p id="scanning-status-label" class="font-display font-bold text-white text-base sm:text-lg">Menganalisis kondisi daun...</p>
+                  <p class="text-xs text-emerald-100/80 mt-1">Menyiapkan panduan perawatan ramah pemula</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Optional Context Chips -->
+            <div class="space-y-3 pt-2 border-t border-sage-border/70">
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-sage-muted mb-2">Jenis Tanaman (Opsional)</label>
+                <div id="plant-type-chips" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+
+            <!-- CTA Analyze -->
+            <button id="btn-analyze-ai" onclick="analyzePlantImage()" disabled class="w-full py-4 rounded-2xl bg-forest-800 hover:bg-forest-700 disabled:bg-sage-border disabled:text-sage-muted disabled:cursor-not-allowed text-white font-display font-bold text-base flex items-center justify-center gap-2.5 shadow-card transition-all active:scale-[0.99]">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+              <span>Identifikasi Masalah dengan AI</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW: HASIL DIAGNOSA VISUAL
+             =============================================================== -->
+        <section id="view-hasil" class="view-section hidden space-y-6 animate-fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button onclick="navigateTo('scan')" class="inline-flex items-center gap-2 text-sm font-bold text-forest-800 hover:text-forest-600">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>Scan Tanaman Lain</span>
+            </button>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-sage-border text-[11px] font-semibold text-sage-muted">
+              <i data-lucide="info" class="w-3.5 h-3.5 text-forest-600"></i>
+              Identifikasi awal berbasis AI, bukan diagnosis pasti ahli.
+            </span>
+          </div>
+
+          <!-- Low Confidence Warning -->
+          <div id="low-confidence-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-4 sm:p-5 flex items-start gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-botanical-amber flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div class="space-y-1">
+              <h4 class="font-display font-bold text-amber-900 text-sm sm:text-base">
+                Tingkat Keyakinan di Bawah Ambang (<span id="threshold-display">70</span>%)
+              </h4>
+              <p class="text-xs sm:text-sm text-amber-800/90 leading-relaxed">
+                Foto mungkin kurang terang atau terlalu jauh. Coba ambil foto ulang lebih dekat pada bagian daun yang bermasalah di tempat bercahaya terang.
+              </p>
+            </div>
+          </div>
+
+          <!-- Diagnosis Hero Card -->
+          <div class="bg-white rounded-3xl p-5 sm:p-7 border border-sage-border shadow-card">
+            <div class="flex flex-col md:flex-row gap-6 items-start md:items-center">
+              <div class="w-full md:w-44 h-48 md:h-44 rounded-2xl overflow-hidden bg-sage-bg border border-sage-border shrink-0">
+                <img id="res-image" src="" alt="Foto Tanaman" class="w-full h-full object-cover" />
+              </div>
+
+              <div class="flex-1 space-y-3 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="res-plant-name" class="px-3 py-1 rounded-full bg-forest-50 text-forest-800 text-xs font-bold border border-forest-100">Tanaman</span>
+                  <span id="res-severity-badge" class="px-3 py-1 rounded-full text-xs font-bold">Sedang</span>
+                </div>
+                <div>
+                  <h2 id="res-condition-name" class="font-display font-extrabold text-2xl sm:text-3xl text-forest-900 leading-tight">Nama Kondisi</h2>
+                  <p id="res-scientific-name" class="text-xs text-sage-muted italic mt-0.5"></p>
+                </div>
+                <div id="res-symptoms" class="flex flex-wrap gap-1.5 pt-1"></div>
+              </div>
+
+              <!-- SVG Circular Confidence Ring -->
+              <div class="flex md:flex-col items-center gap-3 md:gap-1.5 bg-sage-bg/80 px-4 py-3 rounded-2xl border border-sage-border shrink-0 self-stretch md:self-auto justify-center">
+                <div class="relative w-20 h-20 flex items-center justify-center">
+                  <svg class="w-20 h-20" viewBox="0 0 80 80">
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="#DFECE3" stroke-width="7"></circle>
+                    <circle id="res-confidence-ring" class="confidence-ring-circle" cx="40" cy="40" r="34" fill="none" stroke="#10B981" stroke-width="7" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6"></circle>
+                  </svg>
+                  <span id="res-confidence-text" class="absolute font-display font-extrabold text-lg text-forest-900">0%</span>
+                </div>
+                <div class="text-left md:text-center">
+                  <p class="text-xs font-bold text-slate-800">Keyakinan AI</p>
+                  <p class="text-[11px] text-sage-muted">Prediksi Awal</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Beginner Summary -->
+            <div class="mt-6 p-4 sm:p-5 rounded-2xl bg-forest-50/80 border border-emerald-200/70 space-y-2">
+              <div class="flex items-center gap-2 text-forest-800 font-display font-bold text-sm">
+                <i data-lucide="message-circle-heart" class="w-4 h-4 text-botanical-emerald"></i>
+                <span>Apa yang Terjadi pada Tanamanmu?</span>
+              </div>
+              <p id="res-summary" class="text-sm text-slate-700 leading-relaxed"></p>
+              <p class="text-xs text-sage-muted pt-1"><strong class="text-forest-800">Penyebab Utama:</strong> <span id="res-cause"></span></p>
+            </div>
+          </div>
+
+          <!-- 4 Interactive Care Tabs -->
+          <div class="space-y-4">
+            <div class="bg-white p-1.5 rounded-2xl border border-sage-border grid grid-cols-2 sm:grid-cols-4 gap-1 shadow-sm">
+              <button onclick="switchCareTab('penanganan')" id="care-tab-penanganan" class="care-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="list-checks" class="w-4 h-4"></i><span>Langkah Penanganan</span>
+              </button>
+              <button onclick="switchCareTab('ramuan')" id="care-tab-ramuan" class="care-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="flask-conical" class="w-4 h-4"></i><span>Solusi Alami</span>
+              </button>
+              <button onclick="switchCareTab('do-dont')" id="care-tab-do-dont" class="care-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="shield-check" class="w-4 h-4"></i><span>Boleh & Jangan</span>
+              </button>
+              <button onclick="switchCareTab('pencegahan')" id="care-tab-pencegahan" class="care-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="sparkles" class="w-4 h-4"></i><span>Pencegahan</span>
+              </button>
+            </div>
+
+            <!-- Tab 1: Checklist Penanganan -->
+            <div id="care-panel-penanganan" class="care-panel bg-white rounded-3xl p-5 sm:p-6 border border-sage-border shadow-soft space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display font-bold text-lg text-forest-900">Checklist Penanganan Bertahap</h3>
+                  <p class="text-xs text-sage-muted">Centang langkah yang sudah kamu lakukan.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="care-progress-text" class="text-xs font-bold text-forest-700">0% Selesai</span>
+                  <div class="w-24 h-2 bg-sage-bg rounded-full overflow-hidden">
+                    <div id="care-progress-bar" class="h-full bg-botanical-emerald transition-all duration-300" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+              <div id="res-steps-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Tab 2: Solusi Alami Rumahan -->
+            <div id="care-panel-ramuan" class="care-panel hidden bg-white rounded-3xl p-5 sm:p-6 border border-sage-border shadow-soft space-y-4">
+              <div>
+                <h3 class="font-display font-bold text-lg text-forest-900">Resep Alami Bahan Dapur / Rumahan</h3>
+                <p class="text-xs text-sage-muted">Aman untuk tanaman sayur di balkon, teras, dan sekitar rumah.</p>
+              </div>
+              <div id="res-remedies-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Tab 3: Boleh & Jangan -->
+            <div id="care-panel-do-dont" class="care-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-emerald-50/80 rounded-3xl p-5 sm:p-6 border border-emerald-200 space-y-3">
+                <div class="flex items-center gap-2 text-forest-800 font-display font-bold text-base">
+                  <div class="w-8 h-8 rounded-xl bg-emerald-100 text-forest-700 flex items-center justify-center"><i data-lucide="check" class="w-5 h-5"></i></div>
+                  <span>Lakukan Ini</span>
+                </div>
+                <ul id="res-do-list" class="space-y-2.5 text-sm text-slate-800"></ul>
+              </div>
+              <div class="bg-red-50/80 rounded-3xl p-5 sm:p-6 border border-red-200 space-y-3">
+                <div class="flex items-center gap-2 text-red-800 font-display font-bold text-base">
+                  <div class="w-8 h-8 rounded-xl bg-red-100 text-botanical-coral flex items-center justify-center"><i data-lucide="x" class="w-5 h-5"></i></div>
+                  <span>Hindari Ini</span>
+                </div>
+                <ul id="res-dont-list" class="space-y-2.5 text-sm text-red-950"></ul>
+              </div>
+            </div>
+
+            <!-- Tab 4: Pencegahan -->
+            <div id="care-panel-pencegahan" class="care-panel hidden bg-white rounded-3xl p-5 sm:p-6 border border-sage-border shadow-soft space-y-4">
+              <div>
+                <h3 class="font-display font-bold text-lg text-forest-900">Tips Pencegahan di Balkon & Pot</h3>
+                <p class="text-xs text-sage-muted">Kebiasaan sederhana agar tanaman tetap sehat dan subur.</p>
+              </div>
+              <div id="res-prevention-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+            </div>
+          </div>
+
+          <!-- Action Bar -->
+          <div class="flex flex-wrap gap-3">
+            <button onclick="createRemindersFromDiagnosis()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow-soft transition-all">
+              <i data-lucide="bell-plus" class="w-4 h-4"></i>
+              <span>+ Buat Pengingat Perawatan</span>
+            </button>
+          </div>
+
+          <!-- Mini Chat: Tanya Dokter Tanaman -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-sage-border shadow-card space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-forest-800 to-botanical-emerald text-white flex items-center justify-center shrink-0">
+                <i data-lucide="bot" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-base sm:text-lg text-forest-900">Tanya Dokter Tanaman</h3>
+                <p class="text-xs text-sage-muted">Masih bingung? Tanyakan apa saja seputar hasil diagnosa ini.</p>
+              </div>
+            </div>
+            <div id="followup-chat-messages" class="space-y-3 max-h-64 overflow-y-auto p-3 rounded-2xl bg-sage-bg/70 border border-sage-border"></div>
+            <form onsubmit="sendFollowUpQuestion(event)" class="flex gap-2">
+              <input id="followup-chat-input" type="text" required placeholder="Contoh: Apakah daun yang rusak harus dipotong?" class="flex-1 px-4 py-3 rounded-2xl bg-sage-bg border border-sage-border focus:border-forest-600 focus:bg-white focus:outline-none text-sm" />
+              <button type="submit" id="followup-chat-btn" class="px-5 py-3 rounded-2xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm flex items-center gap-1.5 shrink-0">
+                <i data-lucide="send" class="w-4 h-4"></i><span class="hidden sm:inline">Kirim</span>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW: RIWAYAT PEMERIKSAAN (Pengguna)
+             =============================================================== -->
+        <section id="view-riwayat" class="view-section hidden space-y-5 animate-fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display font-bold text-2xl text-forest-900">Riwayat Pemeriksaan</h2>
+              <p class="text-xs sm:text-sm text-sage-muted">Daftar hasil scan tanaman yang pernah kamu lakukan.</p>
+            </div>
+            <div class="relative sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-sage-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="history-search" oninput="renderHistoryList()" type="text" placeholder="Cari tanaman atau kondisi..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-sage-border focus:border-forest-600 focus:outline-none text-sm" />
+            </div>
+          </div>
+          <div id="history-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW: PENGINGAT PERAWATAN (Pengguna)
+             =============================================================== -->
+        <section id="view-pengingat" class="view-section hidden space-y-5 animate-fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display font-bold text-2xl text-forest-900">Pengingat Perawatan</h2>
+              <p class="text-xs sm:text-sm text-sage-muted">Jadwal siram, semprot, dan pupuk agar tanamanmu selalu terawat.</p>
+            </div>
+            <button onclick="openReminderModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Pengingat</span>
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sage-border shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex-1 space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-slate-800">Progres Perawatan</span>
+                <span id="reminders-progress-label" class="text-forest-700">0 / 0 Selesai</span>
+              </div>
+              <div class="w-full h-2.5 bg-sage-bg rounded-full overflow-hidden">
+                <div id="reminders-progress-bar" class="h-full bg-botanical-emerald transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="setReminderFilter('ALL')" data-rfilter="ALL" class="rfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold">Semua</button>
+              <button onclick="setReminderFilter('ACTIVE')" data-rfilter="ACTIVE" class="rfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold">Belum</button>
+              <button onclick="setReminderFilter('DONE')" data-rfilter="DONE" class="rfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold">Selesai</button>
+            </div>
+          </div>
+
+          <div id="reminders-list" class="space-y-3"></div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW: PUSTAKA TANAMAN (Pengguna: Read-Only | Admin: Full CRUD)
+             =============================================================== -->
+        <section id="view-pustaka" class="view-section hidden space-y-5 animate-fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 id="pustaka-heading" class="font-display font-bold text-2xl text-forest-900">Pustaka Tanaman</h2>
+              <p id="pustaka-subheading" class="text-xs sm:text-sm text-sage-muted">Panduan praktis mengenali dan mengatasi masalah tanaman rumahan.</p>
+            </div>
+            <button id="btn-admin-add-kb" onclick="openArticleModal()" class="hidden inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-sm shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Artikel</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-sage-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="kb-search" oninput="renderKnowledgeBase()" type="text" placeholder="Cari penyakit, gejala, atau tanaman..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-sage-border focus:border-forest-600 focus:outline-none text-sm" />
+            </div>
+            <div id="kb-category-filters" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+          </div>
+
+          <div id="kb-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ===============================================================
+             ADMIN VIEW 1: DASHBOARD ADMIN
+             =============================================================== -->
+        <section id="view-admin-dashboard" class="view-section hidden space-y-6 animate-fade-in">
+          <div class="rounded-3xl bg-gradient-to-br from-forest-900 to-forest-800 text-white p-6 sm:p-7 shadow-card">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-bold text-emerald-200 mb-2">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Panel Kontrol Admin
+            </span>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl">Dashboard Administrator</h2>
+            <p class="text-xs sm:text-sm text-emerald-100/85 mt-1">Kelola model AI, Skill Prompt ramah pemula, pustaka penyakit, serta backup data sistem Doctor Plant.</p>
+          </div>
+
+          <!-- 4 Admin Metric Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-sage-border shadow-soft">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-forest-700 flex items-center justify-center mb-3"><i data-lucide="book-open" class="w-5 h-5"></i></div>
+              <p id="adm-stat-kb" class="font-display font-bold text-2xl text-forest-900">0</p>
+              <p class="text-xs text-sage-muted font-medium mt-0.5">Artikel Pustaka</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-sage-border shadow-soft">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mb-3"><i data-lucide="scan-search" class="w-5 h-5"></i></div>
+              <p id="adm-stat-scans" class="font-display font-bold text-2xl text-forest-900">0</p>
+              <p class="text-xs text-sage-muted font-medium mt-0.5">Total Pemeriksaan</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-sage-border shadow-soft">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-botanical-amber flex items-center justify-center mb-3"><i data-lucide="cpu" class="w-5 h-5"></i></div>
+              <p id="adm-stat-aimode" class="font-display font-bold text-base sm:text-lg text-forest-900 truncate">Gemini AI</p>
+              <p class="text-xs text-sage-muted font-medium mt-0.5">Mode AI Aktif</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-sage-border shadow-soft">
+              <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center mb-3"><i data-lucide="gauge" class="w-5 h-5"></i></div>
+              <p id="adm-stat-threshold" class="font-display font-bold text-2xl text-forest-900">70%</p>
+              <p class="text-xs text-sage-muted font-medium mt-0.5">Ambang Keyakinan</p>
+            </div>
+          </div>
+
+          <!-- Quick Admin Shortcuts -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <button onclick="navigateTo('admin-ai')" class="p-5 rounded-3xl bg-white border border-sage-border hover:border-forest-600 shadow-soft text-left space-y-2 transition-all">
+              <div class="w-10 h-10 rounded-xl bg-forest-50 text-forest-700 flex items-center justify-center"><i data-lucide="sliders" class="w-5 h-5"></i></div>
+              <h3 class="font-display font-bold text-base text-forest-900">Pengaturan AI & Skill</h3>
+              <p class="text-xs text-sage-muted">Atur API Key, Custom Model URL, ambang keyakinan, dan System Prompt AI.</p>
+            </button>
+            <button onclick="navigateTo('pustaka')" class="p-5 rounded-3xl bg-white border border-sage-border hover:border-forest-600 shadow-soft text-left space-y-2 transition-all">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-botanical-emerald flex items-center justify-center"><i data-lucide="file-edit" class="w-5 h-5"></i></div>
+              <h3 class="font-display font-bold text-base text-forest-900">Kelola Pustaka Penyakit</h3>
+              <p class="text-xs text-sage-muted">Tambah, perbarui, atau hapus artikel panduan penyakit tanaman.</p>
+            </button>
+            <button onclick="navigateTo('admin-data')" class="p-5 rounded-3xl bg-white border border-sage-border hover:border-forest-600 shadow-soft text-left space-y-2 transition-all">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-botanical-amber flex items-center justify-center"><i data-lucide="database" class="w-5 h-5"></i></div>
+              <h3 class="font-display font-bold text-base text-forest-900">Data & Backup Sistem</h3>
+              <p class="text-xs text-sage-muted">Export/Import seluruh data sistem JSON atau reset ke pengaturan awal.</p>
+            </button>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             ADMIN VIEW 2: PENGATURAN AI & SKILL (KHUSUS ADMIN)
+             =============================================================== -->
+        <section id="view-admin-ai" class="view-section hidden space-y-6 animate-fade-in">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-forest-900">Pengaturan AI & Skill</h2>
+            <p class="text-xs sm:text-sm text-sage-muted">Hanya Admin yang dapat mengubah mesin AI, ambang batas keyakinan, dan instruksi Skill AI.</p>
+          </div>
+
+          <!-- Mode Koneksi AI -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-sage-border shadow-soft space-y-5">
+            <h3 class="font-display font-bold text-lg text-forest-900">1. Mode Koneksi Model AI</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="ai-mode" value="gemini" onchange="onAIModeChange()" class="peer hidden" />
+                <div class="p-4 rounded-2xl border-2 border-sage-border peer-checked:border-forest-600 peer-checked:bg-forest-50/60 h-full transition-all">
+                  <span class="font-bold text-sm text-forest-900 block">Gemini AI Vision</span>
+                  <p class="text-xs text-sage-muted mt-1">Analisis foto langsung menggunakan Gemini Vision API.</p>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="ai-mode" value="custom" onchange="onAIModeChange()" class="peer hidden" />
+                <div class="p-4 rounded-2xl border-2 border-sage-border peer-checked:border-forest-600 peer-checked:bg-forest-50/60 h-full transition-all">
+                  <span class="font-bold text-sm text-forest-900 block">Custom Model API URL</span>
+                  <p class="text-xs text-sage-muted mt-1">Hubungkan ke REST API model AI eksternal milik Anda.</p>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="ai-mode" value="simulasi" onchange="onAIModeChange()" class="peer hidden" />
+                <div class="p-4 rounded-2xl border-2 border-sage-border peer-checked:border-forest-600 peer-checked:bg-forest-50/60 h-full transition-all">
+                  <span class="font-bold text-sm text-forest-900 block">Mode Simulasi Cerdas</span>
+                  <p class="text-xs text-sage-muted mt-1">Demo offline tanpa API Key, tetap menampilkan hasil lengkap.</p>
+                </div>
+              </label>
+            </div>
+
+            <!-- Gemini API Key Input (Optional for standalone mobile use) -->
+            <div id="admin-gemini-key-wrap" class="space-y-1.5">
+              <label class="block text-xs font-bold text-slate-700">Gemini API Key (Opsional untuk penggunaan mandiri di luar Canvas)</label>
+              <input id="setting-gemini-key" type="password" placeholder="Kosongkan jika dijalankan di dalam Canvas, atau tempel API Key AI Studio..." class="w-full px-4 py-2.5 rounded-xl bg-sage-bg border border-sage-border focus:border-forest-600 focus:bg-white focus:outline-none text-sm" />
+            </div>
+
+            <!-- Custom URL Input -->
+            <div id="admin-custom-url-wrap" class="hidden space-y-1.5">
+              <label class="block text-xs font-bold text-slate-700">Custom Model Endpoint URL (POST JSON)</label>
+              <input id="setting-custom-url" type="url" placeholder="https://api-model-anda.com/predict" class="w-full px-4 py-2.5 rounded-xl bg-sage-bg border border-sage-border focus:border-forest-600 focus:bg-white focus:outline-none text-sm" />
+            </div>
+
+            <!-- Confidence Threshold -->
+            <div class="pt-4 border-t border-sage-border space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-sm font-bold text-slate-800">2. Ambang Batas Keyakinan (Confidence Threshold)</label>
+                <span id="setting-threshold-val" class="px-3 py-1 rounded-xl bg-forest-50 text-forest-800 font-display font-bold text-sm">70%</span>
+              </div>
+              <input id="setting-threshold" type="range" min="50" max="95" step="5" value="70" oninput="document.getElementById('setting-threshold-val').textContent = this.value + '%'" class="w-full accent-forest-700 cursor-pointer" />
+              <p class="text-xs text-sage-muted">Skor di bawah ambang ini akan memunculkan banner peringatan foto ulang pada halaman hasil.</p>
+            </div>
+          </div>
+
+          <!-- Editor Skill AI (System Prompt) -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-sage-border shadow-soft space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-lg text-forest-900">3. Editor Skill AI (System Prompt Tanaman)</h3>
+                <p class="text-xs text-sage-muted">Mengatur kepribadian AI agar selalu menggunakan bahasa ramah pemula urban farming.</p>
+              </div>
+              <button type="button" onclick="resetSkillToDefault()" class="px-3.5 py-2 rounded-xl bg-sage-bg hover:bg-forest-50 border border-sage-border text-xs font-bold text-forest-800">
+                Reset ke Bawaan
+              </button>
+            </div>
+            <textarea id="setting-skill-prompt" rows="8" class="w-full p-4 rounded-2xl bg-forest-900 text-emerald-100 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-botanical-emerald"></textarea>
+            <div class="flex justify-end">
+              <button onclick="saveAdminAISettings()" class="px-6 py-3 rounded-2xl bg-forest-800 hover:bg-forest-700 text-white font-display font-bold text-sm shadow-soft">
+                Simpan Pengaturan AI & Skill
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             ADMIN VIEW 3: DATA & SISTEM (KHUSUS ADMIN)
+             =============================================================== -->
+        <section id="view-admin-data" class="view-section hidden space-y-6 animate-fade-in">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-forest-900">Data & Sistem</h2>
+            <p class="text-xs sm:text-sm text-sage-muted">Kelola backup seluruh database lokal Doctor Plant (Pustaka, Pengaturan AI, Skill, Riwayat, Pengingat).</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Export Backup Sistem -->
+            <div class="bg-white rounded-3xl p-6 border border-sage-border shadow-soft flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-forest-700 flex items-center justify-center"><i data-lucide="download" class="w-5 h-5"></i></div>
+                <h3 class="font-display font-bold text-base text-forest-900">Export Backup Sistem</h3>
+                <p class="text-xs text-sage-muted leading-relaxed">Unduh seluruh data pustaka, konfigurasi AI, skill prompt, riwayat, dan pengingat dalam format JSON.</p>
+              </div>
+              <button onclick="exportSystemBackup()" class="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-xs">
+                Export Backup Sistem (JSON)
+              </button>
+            </div>
+
+            <!-- Import Backup Sistem -->
+            <div class="bg-white rounded-3xl p-6 border border-sage-border shadow-soft flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center"><i data-lucide="upload" class="w-5 h-5"></i></div>
+                <h3 class="font-display font-bold text-base text-forest-900">Import Backup</h3>
+                <p class="text-xs text-sage-muted leading-relaxed">Pulihkan data sistem dari file backup JSON Doctor Plant yang pernah diunduh sebelumnya.</p>
+              </div>
+              <label class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs text-center cursor-pointer block">
+                <span>Import Backup (JSON)</span>
+                <input type="file" accept=".json,application/json" class="hidden" onchange="importSystemBackup(event)" />
+              </label>
+            </div>
+
+            <!-- Reset Semua Data -->
+            <div class="bg-white rounded-3xl p-6 border border-red-200/80 shadow-soft flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="w-11 h-11 rounded-2xl bg-red-50 text-botanical-coral flex items-center justify-center"><i data-lucide="rotate-ccw" class="w-5 h-5"></i></div>
+                <h3 class="font-display font-bold text-base text-red-900">Reset Semua Data</h3>
+                <p class="text-xs text-sage-muted leading-relaxed">Hapus seluruh perubahan lokal dan kembalikan aplikasi ke kondisi awal bawaan pabrik.</p>
+              </div>
+              <button onclick="confirmResetSystem()" class="w-full py-3 rounded-xl bg-botanical-coral hover:bg-red-700 text-white font-bold text-xs">
+                Reset Semua Data ke Default
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- MOBILE BOTTOM NAVIGATION (<768px) -->
+    <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-sage-border px-1.5 py-2 flex items-center justify-around"></nav>
+  </div>
+
+  <!-- =====================================================================
+       MODALS
+       ===================================================================== -->
+
+  <!-- 1. MODAL PROFIL PENGGUNA / ADMIN -->
+  <div id="modal-profile" class="hidden fixed inset-0 z-50 bg-forest-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 border border-sage-border shadow-2xl space-y-5 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-forest-900">Profil Akun</h3>
+        <button onclick="closeModal('modal-profile')" class="p-1.5 rounded-xl hover:bg-sage-bg text-sage-muted">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- User Info Card -->
+      <div class="flex items-center gap-4 p-4 rounded-2xl bg-sage-bg border border-sage-border">
+        <div id="prof-avatar" class="w-14 h-14 rounded-2xl bg-forest-800 text-white font-display font-bold text-xl flex items-center justify-center shrink-0">
+          BS
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <h4 id="prof-name" class="font-display font-bold text-base text-slate-800 truncate">Budi Santoso</h4>
+            <span id="prof-role-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-forest-800">Pengguna</span>
+          </div>
+          <p id="prof-email" class="text-xs text-sage-muted truncate mt-0.5">user@doctorplant.id</p>
+        </div>
+      </div>
+
+      <!-- Personal Activity Summary (For Pengguna) -->
+      <div id="prof-user-stats" class="grid grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-2xl bg-white border border-sage-border text-center">
+          <p id="prof-scan-count" class="font-display font-bold text-2xl text-forest-900">0</p>
+          <p class="text-[11px] text-sage-muted font-medium">Jumlah Scan</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border border-sage-border text-center">
+          <p id="prof-rem-count" class="font-display font-bold text-2xl text-forest-900">0</p>
+          <p class="text-[11px] text-sage-muted font-medium">Pengingat Aktif</p>
+        </div>
+      </div>
+
+      <!-- Bottom Actions: Export Data Saya (Khusus Pengguna) & Keluar -->
+      <div class="pt-3 border-t border-sage-border space-y-2.5">
+        <button id="btn-export-my-data" onclick="exportUserPersonalData()" class="w-full py-3 rounded-2xl bg-forest-50 hover:bg-emerald-100 border border-emerald-200 text-forest-800 font-bold text-sm flex items-center justify-center gap-2 transition-all">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Export Data Saya (JSON)</span>
+        </button>
+        <button onclick="handleLogout()" class="w-full py-3 rounded-2xl bg-red-50 hover:bg-red-100 border border-red-200 text-botanical-coral font-bold text-sm flex items-center justify-center gap-2 transition-all">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Keluar (Logout)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MODAL TAMBAH PENGINGAT -->
+  <div id="modal-reminder" class="hidden fixed inset-0 z-50 bg-forest-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-sage-border shadow-2xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-forest-900">Tambah Pengingat Perawatan</h3>
+        <button onclick="closeModal('modal-reminder')" class="p-1.5 rounded-xl hover:bg-sage-bg text-sage-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitNewReminder(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Judul Tugas</label>
+          <input id="rem-title" type="text" required placeholder="Contoh: Semprot air bawang putih pada Cabai" class="w-full px-4 py-2.5 rounded-xl bg-sage-bg border border-sage-border text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+            <select id="rem-category" class="w-full px-3 py-2.5 rounded-xl bg-sage-bg border border-sage-border text-sm font-medium">
+              <option value="Penyiraman">Penyiraman</option>
+              <option value="Penyemprotan">Penyemprotan</option>
+              <option value="Pemupukan">Pemupukan</option>
+              <option value="Pemangkasan">Pemangkasan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal</label>
+            <input id="rem-date" type="date" required class="w-full px-3 py-2.5 rounded-xl bg-sage-bg border border-sage-border text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-reminder')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-sage-muted hover:bg-sage-bg">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-bold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. MODAL DETAIL PUSTAKA -->
+  <div id="modal-kb-detail" class="hidden fixed inset-0 z-50 bg-forest-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[85vh] overflow-y-auto p-6 border border-sage-border shadow-2xl space-y-4 animate-fade-in">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="kbd-category" class="px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-800 text-xs font-bold"></span>
+          <h3 id="kbd-title" class="font-display font-bold text-xl text-forest-900 mt-1.5"></h3>
+        </div>
+        <button onclick="closeModal('modal-kb-detail')" class="p-1.5 rounded-xl hover:bg-sage-bg text-sage-muted shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3.5 text-sm">
+        <div class="p-4 rounded-2xl bg-sage-bg border border-sage-border">
+          <p class="text-xs font-bold uppercase tracking-wider text-sage-muted mb-1">Gejala yang Mudah Dikenali</p>
+          <p id="kbd-symptoms" class="text-slate-800 leading-relaxed"></p>
+        </div>
+        <div class="p-4 rounded-2xl bg-forest-50 border border-emerald-200/70">
+          <p class="text-xs font-bold uppercase tracking-wider text-forest-700 mb-1">Cara Penanganan Rumahan</p>
+          <p id="kbd-treatment" class="text-slate-800 leading-relaxed"></p>
+        </div>
+        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+          <p class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-1">Tips Pencegahan</p>
+          <p id="kbd-prevention" class="text-amber-950 leading-relaxed"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. MODAL CRUD ARTIKEL PUSTAKA (KHUSUS ADMIN) -->
+  <div id="modal-article-form" class="hidden fixed inset-0 z-50 bg-forest-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 border border-sage-border shadow-2xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 id="article-modal-title" class="font-display font-bold text-lg text-forest-900">Tambah Artikel Penyakit</h3>
+        <button onclick="closeModal('modal-article-form')" class="p-1.5 rounded-xl hover:bg-sage-bg text-sage-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitArticleForm(event)" class="space-y-3">
+        <input type="hidden" id="art-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Judul Penyakit / Kondisi</label>
+            <input id="art-title" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-sage-bg border border-sage-border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Tanaman</label>
+            <select id="art-category" class="w-full px-3.5 py-2.5 rounded-xl bg-sage-bg border border-sage-border text-sm">
+              <option value="Cabai">Cabai</option>
+              <option value="Tomat">Tomat</option>
+              <option value="Sayuran Daun">Sayuran Daun</option>
+              <option value="Umum">Umum</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Gejala Mudah Dikenali</label>
+          <textarea id="art-symptoms" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-sage-bg border border-sage-border text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Cara Penanganan Rumahan</label>
+          <textarea id="art-treatment" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl bg-sage-bg border border-sage-border text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tips Pencegahan</label>
+          <textarea id="art-prevention" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-sage-bg border border-sage-border text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-article-form')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-sage-muted hover:bg-sage-bg">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-bold">Simpan Artikel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. CUSTOM CONFIRMATION MODAL -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-forest-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 border border-sage-border shadow-2xl space-y-4 animate-fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-botanical-coral flex items-center justify-center">
+        <i data-lucide="alert-circle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 id="confirm-title" class="font-display font-bold text-lg text-forest-900">Konfirmasi</h3>
+        <p id="confirm-message" class="text-sm text-sage-muted mt-1"></p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-confirm')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-sage-muted hover:bg-sage-bg">Batal</button>
+        <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl bg-botanical-coral hover:bg-red-700 text-white text-sm font-bold">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT
+       ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & DEFAULT SEED DATA
+    // =========================================================================
+    const KEYS = {
+      ACCOUNTS: 'dp_v2_accounts',
+      SESSION: 'dp_v2_session',
+      SETTINGS: 'dp_v2_settings',
+      KB: 'dp_v2_kb',
+      HISTORY: 'dp_v2_history',
+      REMINDERS: 'dp_v2_reminders'
+    };
+
+    const DEFAULT_SKILL_PROMPT = `Kamu adalah "Doctor Plant", asisten dokter tanaman urban farming yang sangat ramah, hangat, dan sabar khusus untuk ORANG KOTA YANG AWAM dalam berkebun (menanam di pot, balkon, atau teras).
+
+ATURAN WAJIB:
+1. Gunakan Bahasa Indonesia sehari-hari yang santai, jelas, dan mudah dipahami pemula. Hindari istilah latin/pertanian rumit tanpa penjelasan sederhana.
+2. Fokus pada solusi praktis untuk tanaman pot/rumahan menggunakan bahan dapur/alami (seperti air bawang putih, sabun cuci piring cair dosis tipis, baking soda, kayu manis, air cucian beras).
+3. Berikan skor_keyakinan (0-100) secara jujur. Jika foto buram atau bukan tanaman, beri skor rendah (<60).
+4. Kembalikan jawaban HANYA dalam format JSON valid sesuai skema yang ditentukan.`;
+
+    const DEFAULT_ACCOUNTS = [
+      { id: 'u-demo', name: 'Budi Santoso', email: 'user@doctorplant.id', password: 'user123', role: 'Pengguna' },
+      { id: 'a-demo', name: 'Admin Doctor Plant', email: 'admin@doctorplant.id', password: 'admin123', role: 'Admin' }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      aiMode: 'gemini', // 'gemini' | 'custom' | 'simulasi'
+      geminiApiKey: '',
+      customUrl: '',
+      threshold: 70,
+      skillPrompt: DEFAULT_SKILL_PROMPT
+    };
+
+    const DEFAULT_KB = [
+      {
+        id: 'kb-1',
+        title: 'Keriting Daun Cabai (Kutu Daun / Thrips)',
+        category: 'Cabai',
+        symptoms: 'Daun muda melengkung, mengerut, kaku, dan di balik daun kadang terlihat serangga kecil atau bercak keperakan.',
+        treatment: 'Semprot bagian bawah daun memakai air rendaman bawang putih (3 siung haluskan + 1 liter air + 2 tetes sabun cuci piring cair) setiap 2 hari sekali di sore hari.',
+        prevention: 'Jangan meletakkan pot terlalu rapat agar angin lancar. Rutin cek bagian bawah daun seminggu dua kali.'
+      },
+      {
+        id: 'kb-2',
+        title: 'Bercak Daun Tomat (Jamur Early Blight)',
+        category: 'Tomat',
+        symptoms: 'Muncul bercak bulat cokelat kehitaman pada daun bagian bawah yang dikelilingi lingkaran kuning.',
+        treatment: 'Gunting daun yang berbercak lalu buang jauh dari pot. Siram langsung ke tanah (jangan ke daun) dan semprot larutan baking soda tipis (1/2 sdt per liter air).',
+        prevention: 'Siram tanaman di pagi hari agar daun cepat kering terkena matahari.'
+      },
+      {
+        id: 'kb-3',
+        title: 'Embun Tepung (Jamur Putih)',
+        category: 'Umum',
+        symptoms: 'Permukaan daun tampak seperti ditaburi bedak atau tepung berwarna putih keabu-abuan.',
+        treatment: 'Lap daun perlahan dengan tisu basah, lalu semprot campuran air susu cair dan air bersih (perbandingan 1:5) di pagi hari.',
+        prevention: 'Pastikan tanaman mendapat sinar matahari pagi minimal 4 jam dan sirkulasi udara balkon baik.'
+      },
+      {
+        id: 'kb-4',
+        title: 'Busuk Akar (Kelebihan Air)',
+        category: 'Umum',
+        symptoms: 'Tanaman tampak layu lemas meski tanah sangat basah, batang bawah melunak, dan media tanam berbau apek.',
+        treatment: 'Keluarkan tanaman dari pot, potong akar yang lembek/hitam, taburi sedikit bubuk kayu manis pada akar sehat, lalu tanam di media baru yang gembur.',
+        prevention: 'Selalu cek tanah dengan jari sedalam 2 cm sebelum menyiram. Pastikan lubang bawah pot tidak tersumbat.'
+      },
+      {
+        id: 'kb-5',
+        title: 'Daun Menguning (Kurang Nutrisi)',
+        category: 'Sayuran Daun',
+        symptoms: 'Daun bagian bawah berubah pucat lalu kuning merata, sementara tanaman tampak kurus dan lambat tumbuh.',
+        treatment: 'Tambahkan pupuk kompos matang di atas tanah pot atau siram dengan air cucian beras pertama seminggu sekali.',
+        prevention: 'Berikan pupuk organik cair dosis ringan secara rutin setiap 1–2 minggu sekali.'
+      },
+      {
+        id: 'kb-6',
+        title: 'Tanaman Sehat Optimal',
+        category: 'Sayuran Daun',
+        symptoms: 'Daun berwarna hijau segar merata, batang kokoh tegak, tidak ada bercak, lubang gigitan, atau hama di balik daun.',
+        treatment: 'Pertahankan rutinitas penyiraman pagi hari dan pencahayaan matahari yang sudah berjalan baik.',
+        prevention: 'Lakukan pengecekan rutin seminggu sekali dan bersihkan daun tua kering di sekitar permukaan tanah pot.'
+      }
+    ];
+
+    const PLANT_TYPES = ['Otomatis', 'Cabai', 'Tomat', 'Selada / Sayur Daun', 'Tanaman Hias'];
+    const KB_CATEGORIES = ['Semua', 'Cabai', 'Tomat', 'Sayuran Daun', 'Umum'];
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT
+    // =========================================================================
+    let state = {
+      accounts: [],
+      user: null, // { id, name, email, role: 'Pengguna' | 'Admin' }
+      settings: { ...DEFAULT_SETTINGS },
+      kb: [],
+      history: [], // all scans tagged with userId
+      reminders: [], // all reminders tagged with userId
+      currentView: 'scan',
+      scanMode: 'camera',
+      selectedPlantType: 'Otomatis',
+      selectedDemoKey: null,
+      previewBase64: null,
+      cameraStream: null,
+      facingMode: 'environment',
+      activeDiagnosis: null,
+      followUpMessages: [],
+      reminderFilter: 'ALL',
+      kbCategoryFilter: 'Semua'
+    };
+
+    function loadAllData() {
+      try {
+        state.accounts = JSON.parse(localStorage.getItem(KEYS.ACCOUNTS)) || [...DEFAULT_ACCOUNTS];
+        state.settings = { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(KEYS.SETTINGS)) || {}) };
+        state.kb = JSON.parse(localStorage.getItem(KEYS.KB)) || [...DEFAULT_KB];
+        state.history = JSON.parse(localStorage.getItem(KEYS.HISTORY)) || [];
+        state.reminders = JSON.parse(localStorage.getItem(KEYS.REMINDERS)) || [];
+        state.user = JSON.parse(localStorage.getItem(KEYS.SESSION)) || null;
+
+        // Ensure default demo accounts always exist
+        if (!state.accounts.some(a => a.email === 'user@doctorplant.id')) state.accounts.push(DEFAULT_ACCOUNTS[0]);
+        if (!state.accounts.some(a => a.email === 'admin@doctorplant.id')) state.accounts.push(DEFAULT_ACCOUNTS[1]);
+        saveAccounts();
+      } catch (e) {
+        console.error('Load storage error:', e);
+      }
+    }
+
+    function saveAccounts() { localStorage.setItem(KEYS.ACCOUNTS, JSON.stringify(state.accounts)); }
+    function saveSession() { localStorage.setItem(KEYS.SESSION, JSON.stringify(state.user)); }
+    function saveSettings() { localStorage.setItem(KEYS.SETTINGS, JSON.stringify(state.settings)); }
+    function saveKB() { localStorage.setItem(KEYS.KB, JSON.stringify(state.kb)); }
+    function saveHistory() { localStorage.setItem(KEYS.HISTORY, JSON.stringify(state.history)); }
+    function saveReminders() { localStorage.setItem(KEYS.REMINDERS, JSON.stringify(state.reminders)); }
+
+    // =========================================================================
+    // 3. AUTHENTICATION (LOGIN / REGISTER / LOGOUT)
+    // =========================================================================
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+      document.getElementById('form-register').classList.toggle('hidden', isLogin);
+      document.getElementById('auth-tab-login').className = isLogin
+        ? 'py-2.5 rounded-xl text-sm font-bold bg-forest-800 text-white shadow-sm transition-all'
+        : 'py-2.5 rounded-xl text-sm font-semibold text-sage-muted hover:text-forest-900 transition-all';
+      document.getElementById('auth-tab-register').className = !isLogin
+        ? 'py-2.5 rounded-xl text-sm font-bold bg-forest-800 text-white shadow-sm transition-all'
+        : 'py-2.5 rounded-xl text-sm font-semibold text-sage-muted hover:text-forest-900 transition-all';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      const found = state.accounts.find(a => a.email.toLowerCase() === email && a.password === pass);
+      if (!found) {
+        showToast('Email atau kata sandi salah. Coba akun demo di bawah.', 'error');
+        return;
+      }
+      completeLogin(found);
+    }
+
+    function quickDemoLogin(email, pass) {
+      const found = state.accounts.find(a => a.email === email && a.password === pass);
+      if (found) completeLogin(found);
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+
+      if (state.accounts.some(a => a.email.toLowerCase() === email)) {
+        showToast('Email sudah terdaftar. Silakan masuk.', 'warning');
+        switchAuthTab('login');
+        return;
+      }
+
+      const newUser = { id: 'u-' + Date.now(), name, email, password, role: 'Pengguna' };
+      state.accounts.push(newUser);
+      saveAccounts();
+      showToast('Akun Pengguna berhasil dibuat!', 'success');
+      completeLogin(newUser);
+    }
+
+    function completeLogin(account) {
+      state.user = { id: account.id, name: account.name, email: account.email, role: account.role };
+      saveSession();
+
+      // Seed 1 starter reminder for new Pengguna if empty
+      if (state.user.role === 'Pengguna' && !state.reminders.some(r => r.userId === state.user.id)) {
+        state.reminders.push({
+          id: 'rem-init-' + Date.now(),
+          userId: state.user.id,
+          title: 'Siram tanaman pot di pagi hari',
+          category: 'Penyiraman',
+          date: new Date().toISOString().split('T')[0],
+          done: false
+        });
+        saveReminders();
+      }
+
+      renderAppShell();
+      showToast(`Selamat datang, ${state.user.name}!`, 'success');
+    }
+
+    function handleLogout() {
+      stopCamera();
+      closeModal('modal-profile');
+      state.user = null;
+      localStorage.removeItem(KEYS.SESSION);
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      switchAuthTab('login');
+      lucide.createIcons();
+      showToast('Anda telah keluar dari akun.', 'info');
+    }
+
+    // =========================================================================
+    // 4. ROLE-BASED NAVIGATION & SHELL RENDERING
+    // =========================================================================
+    function getNavItemsForRole(role) {
+      if (role === 'Admin') {
+        return [
+          { id: 'admin-dashboard', label: 'Dashboard Admin', short: 'Dashboard', icon: 'layout-dashboard' },
+          { id: 'admin-ai', label: 'Pengaturan AI & Skill', short: 'AI & Skill', icon: 'sliders' },
+          { id: 'pustaka', label: 'Pustaka Penyakit', short: 'Pustaka', icon: 'book-open' },
+          { id: 'admin-data', label: 'Data & Sistem', short: 'Data', icon: 'database' },
+          { id: 'scan', label: 'Uji Scan AI', short: 'Uji Scan', icon: 'scan-line' }
+        ];
+      }
+      // Strictly 4 menus for Pengguna
+      return [
+        { id: 'scan', label: 'Beranda (Scan AI)', short: 'Beranda', icon: 'scan-line' },
+        { id: 'riwayat', label: 'Riwayat', short: 'Riwayat', icon: 'history' },
+        { id: 'pengingat', label: 'Pengingat', short: 'Pengingat', icon: 'bell-ring' },
+        { id: 'pustaka', label: 'Pustaka Tanaman', short: 'Pustaka', icon: 'book-open' }
+      ];
+    }
+
+    function renderAppShell() {
+      if (!state.user) {
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        switchAuthTab('login');
+        lucide.createIcons();
+        return;
+      }
+
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      const isAdmin = state.user.role === 'Admin';
+      const initials = state.user.name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+
+      // Update Header & Sidebar Profile Info
+      document.getElementById('sidebar-avatar').textContent = initials;
+      document.getElementById('topbar-avatar').textContent = initials;
+      document.getElementById('sidebar-username').textContent = state.user.name;
+      document.getElementById('topbar-username').textContent = state.user.name;
+      document.getElementById('sidebar-role-badge').textContent = state.user.role;
+      document.getElementById('sidebar-subtitle').textContent = isAdmin ? 'Panel Administrator' : 'Smart Urban Farming';
+      document.getElementById('mobile-role-sub').textContent = `Mode ${state.user.role}`;
+
+      // Show AI status pill ONLY for Admin
+      const aiPill = document.getElementById('topbar-admin-ai-pill');
+      aiPill.classList.toggle('hidden', !isAdmin);
+      aiPill.classList.toggle('flex', isAdmin);
+      updateAIModeBadgeText();
+
+      // Build Dynamic Navigation
+      const navItems = getNavItemsForRole(state.user.role);
+      document.getElementById('desktop-nav').innerHTML = navItems.map(item => `
+        <button onclick="navigateTo('${item.id}')" data-nav="${item.id}" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
+          <i data-lucide="${item.icon}" class="w-5 h-5 shrink-0"></i>
+          <span class="truncate">${item.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('mobile-nav').innerHTML = navItems.map(item => `
+        <button onclick="navigateTo('${item.id}')" data-nav="${item.id}" class="mobile-nav-btn flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl text-[10px] font-bold transition-all min-w-[56px]">
+          <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+          <span class="truncate">${item.short}</span>
+        </button>
+      `).join('');
+
+      // Default landing view per role
+      navigateTo(isAdmin ? 'admin-dashboard' : 'scan');
+    }
+
+    function navigateTo(viewId) {
+      if (!state.user) return;
+      const isAdmin = state.user.role === 'Admin';
+
+      // Strict Role Guard: Pengguna cannot open Admin views
+      if (!isAdmin && viewId.startsWith('admin-')) {
+        showToast('Akses ditolak. Halaman ini khusus Admin.', 'error');
+        return;
+      }
+
+      if (state.currentView === 'scan' && viewId !== 'scan') stopCamera();
+      state.currentView = viewId;
+
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewId}`);
+      if (target) target.classList.remove('hidden');
+
+      const titles = {
+        'scan': isAdmin ? 'Uji Scan AI' : 'Beranda (Scan AI)',
+        'hasil': 'Hasil Diagnosa AI',
+        'riwayat': 'Riwayat Pemeriksaan',
+        'pengingat': 'Pengingat Perawatan',
+        'pustaka': isAdmin ? 'Pustaka Penyakit (CRUD)' : 'Pustaka Tanaman',
+        'admin-dashboard': 'Dashboard Admin',
+        'admin-ai': 'Pengaturan AI & Skill',
+        'admin-data': 'Data & Sistem'
+      };
+      document.getElementById('topbar-title').textContent = titles[viewId] || 'Doctor Plant';
+
+      // Active Nav State
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewId || (viewId === 'hasil' && btn.dataset.nav === 'scan');
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold bg-forest-800 text-white shadow-soft transition-all'
+          : 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-sage-muted hover:bg-sage-bg hover:text-forest-900 transition-all';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewId || (viewId === 'hasil' && btn.dataset.nav === 'scan');
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl text-[10px] font-bold text-forest-800 bg-emerald-50 transition-all min-w-[56px]'
+          : 'mobile-nav-btn flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl text-[10px] font-semibold text-sage-muted transition-all min-w-[56px]';
+      });
+
+      // Refresh view content
+      if (viewId === 'scan') {
+        document.getElementById('scan-hero-badge').innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Halo, ${escapeHtml(state.user.name.split(' ')[0])}!`;
+      }
+      if (viewId === 'riwayat') renderHistoryList();
+      if (viewId === 'pengingat') renderRemindersList();
+      if (viewId === 'pustaka') renderKnowledgeBase();
+      if (viewId === 'admin-dashboard') renderAdminDashboard();
+      if (viewId === 'admin-ai') syncAdminAIUI();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. PROFILE MODAL & PERSONAL DATA EXPORT (PENGGUNA)
+    // =========================================================================
+    function openProfileModal() {
+      if (!state.user) return;
+      const isAdmin = state.user.role === 'Admin';
+      const initials = state.user.name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+
+      document.getElementById('prof-avatar').textContent = initials;
+      document.getElementById('prof-name').textContent = state.user.name;
+      document.getElementById('prof-email').textContent = state.user.email;
+      const roleBadge = document.getElementById('prof-role-badge');
+      roleBadge.textContent = state.user.role;
+      roleBadge.className = isAdmin
+        ? 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white'
+        : 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-forest-800';
+
+      // Personal summary & Export Data Saya button for Pengguna
+      const userStats = document.getElementById('prof-user-stats');
+      const exportMyBtn = document.getElementById('btn-export-my-data');
+
+      if (!isAdmin) {
+        const myScans = state.history.filter(h => h.userId === state.user.id).length;
+        const myActiveRem = state.reminders.filter(r => r.userId === state.user.id && !r.done).length;
+        document.getElementById('prof-scan-count').textContent = myScans;
+        document.getElementById('prof-rem-count').textContent = myActiveRem;
+        userStats.classList.remove('hidden');
+        exportMyBtn.classList.remove('hidden');
+      } else {
+        userStats.classList.add('hidden');
+        exportMyBtn.classList.add('hidden');
+      }
+
+      openModal('modal-profile');
+      lucide.createIcons();
+    }
+
+    function exportUserPersonalData() {
+      if (!state.user) return;
+      const payload = {
+        app: 'Doctor Plant',
+        exportedAt: new Date().toISOString(),
+        akun: { nama: state.user.name, email: state.user.email, role: state.user.role },
+        riwayat_pemeriksaan: state.history.filter(h => h.userId === state.user.id),
+        pengingat_perawatan: state.reminders.filter(r => r.userId === state.user.id)
+      };
+      downloadJSON(payload, `doctor-plant-data-${state.user.name.toLowerCase().replace(/\s+/g, '-')}.json`);
+      showToast('Data pribadi Anda berhasil diunduh (JSON)!', 'success');
+    }
+
+    // =========================================================================
+    // 6. SCAN AI (CAMERA, UPLOAD, DEMO SAMPLES, GEMINI & SMART SIMULATION)
+    // =========================================================================
+    function initScanControls() {
+      document.getElementById('plant-type-chips').innerHTML = PLANT_TYPES.map(t => `
+        <button type="button" onclick="selectPlantType('${t}')" data-ptype="${t}" class="ptype-chip px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all">${t}</button>
+      `).join('');
+      selectPlantType('Otomatis');
+      buildDemoSamples();
+
+      const dz = document.getElementById('drop-zone');
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('border-botanical-emerald', 'bg-emerald-50'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('border-botanical-emerald', 'bg-emerald-50'));
+      dz.addEventListener('drop', e => {
+        e.preventDefault();
+        dz.classList.remove('border-botanical-emerald', 'bg-emerald-50');
+        if (e.dataTransfer.files[0]) processImageFile(e.dataTransfer.files[0]);
+      });
+
+      switchScanMode('camera');
+    }
+
+    function selectPlantType(type) {
+      state.selectedPlantType = type;
+      document.querySelectorAll('.ptype-chip').forEach(btn => {
+        const active = btn.dataset.ptype === type;
+        btn.className = active
+          ? 'ptype-chip px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-forest-800 text-white border-forest-800'
+          : 'ptype-chip px-3.5 py-1.5 rounded-xl text-xs font-semibold border bg-sage-bg text-slate-700 border-sage-border hover:border-forest-600';
+      });
+    }
+
+    function switchScanMode(mode) {
+      state.scanMode = mode;
+      if (mode !== 'camera') stopCamera();
+      ['camera', 'upload', 'demo'].forEach(m => {
+        const active = m === mode;
+        document.getElementById(`scan-tab-${m}`).className = active
+          ? 'scan-mode-btn flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-forest-800 text-white shadow-sm transition-all'
+          : 'scan-mode-btn flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-sage-muted hover:text-forest-900 transition-all';
+        document.getElementById(`scan-panel-${m}`).classList.toggle('hidden', !active);
+      });
+    }
+
+    async function startCamera() {
+      const video = document.getElementById('camera-video');
+      const statusText = document.getElementById('camera-status-text');
+      try {
+        stopCamera();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        state.cameraStream = stream;
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        document.getElementById('camera-overlay').classList.remove('hidden');
+        document.getElementById('camera-controls').classList.remove('hidden');
+        document.getElementById('camera-placeholder').classList.add('hidden');
+      } catch (err) {
+        statusText.innerHTML = `Kamera tidak dapat dibuka (browser memblokir kamera pada file lokal tanpa HTTPS).<br><span class="text-emerald-300 font-semibold">Gunakan tab <strong>Unggah Foto</strong> dari galeri HP atau coba <strong>Foto Contoh</strong>.</span>`;
+        showToast('Akses kamera diblokir. Gunakan Unggah Foto.', 'warning');
+      }
+    }
+
+    function stopCamera() {
+      if (state.cameraStream) {
+        state.cameraStream.getTracks().forEach(t => t.stop());
+        state.cameraStream = null;
+      }
+      document.getElementById('camera-video').classList.add('hidden');
+      document.getElementById('camera-overlay').classList.add('hidden');
+      document.getElementById('camera-controls').classList.add('hidden');
+      document.getElementById('camera-placeholder').classList.remove('hidden');
+    }
+
+    function toggleCameraFacing() {
+      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById('camera-video');
+      const canvas = document.getElementById('camera-canvas');
+      if (!video.videoWidth) return;
+      const scale = Math.min(1, 1024 / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = video.videoWidth * scale;
+      canvas.height = video.videoHeight * scale;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      stopCamera();
+      state.selectedDemoKey = null;
+      setPreviewImage(canvas.toDataURL('image/jpeg', 0.85));
+    }
+
+    function handleFileSelect(e) {
+      if (e.target.files[0]) processImageFile(e.target.files[0]);
+    }
+
+    function processImageFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Harap pilih file gambar (JPG, PNG, WEBP).', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+          c.width = img.width * scale;
+          c.height = img.height * scale;
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          state.selectedDemoKey = null;
+          setPreviewImage(c.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setPreviewImage(dataUrl) {
+      state.previewBase64 = dataUrl;
+      document.getElementById('scan-preview-img').src = dataUrl;
+      document.getElementById('scan-preview-container').classList.remove('hidden');
+      document.getElementById('btn-analyze-ai').disabled = false;
+    }
+
+    function clearPreview() {
+      state.previewBase64 = null;
+      state.selectedDemoKey = null;
+      document.getElementById('scan-preview-img').src = '';
+      document.getElementById('scan-preview-container').classList.add('hidden');
+      document.getElementById('btn-analyze-ai').disabled = true;
+      document.getElementById('file-input').value = '';
+    }
+
+    function buildDemoSamples() {
+      const samples = [
+        {
+          key: 'cabai',
+          title: 'Cabai Keriting Kutu Daun',
+          plant: 'Cabai',
+          desc: 'Daun muda mengerut & melengkung',
+          draw: (ctx, w, h) => {
+            ctx.fillStyle = '#1E3323'; ctx.fillRect(0, 0, w, h);
+            ctx.save(); ctx.translate(w/2, h/2); ctx.rotate(-0.15);
+            ctx.fillStyle = '#4B7F32';
+            ctx.beginPath();
+            ctx.moveTo(-110, 10); ctx.bezierCurveTo(-55, -80, 55, -60, 115, -5);
+            ctx.bezierCurveTo(60, 75, -50, 80, -110, 10); ctx.fill();
+            ctx.strokeStyle = '#9BC569'; ctx.lineWidth = 5; ctx.stroke();
+            ctx.fillStyle = 'rgba(235, 245, 200, 0.55)';
+            for (let i = 0; i < 16; i++) {
+              ctx.beginPath(); ctx.ellipse((Math.random()-0.5)*130, (Math.random()-0.5)*65, 11, 4, Math.random(), 0, Math.PI*2); ctx.fill();
+            }
+            ctx.restore();
+          }
+        },
+        {
+          key: 'tomat',
+          title: 'Tomat Bercak Coklat',
+          plant: 'Tomat',
+          desc: 'Bercak cokelat bulat dengan tepi kuning',
+          draw: (ctx, w, h) => {
+            ctx.fillStyle = '#203123'; ctx.fillRect(0, 0, w, h);
+            ctx.save(); ctx.translate(w/2, h/2);
+            ctx.fillStyle = '#3B7A1E';
+            ctx.beginPath(); ctx.ellipse(0, 0, 115, 70, 0.1, 0, Math.PI*2); ctx.fill();
+            [[-45,-15,18],[28,12,22],[-8,25,15],[52,-18,14]].forEach(([x,y,r]) => {
+              ctx.fillStyle = 'rgba(234,179,8,0.8)'; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+              ctx.fillStyle = '#5C3A21'; ctx.beginPath(); ctx.arc(x,y,r*0.62,0,Math.PI*2); ctx.fill();
+            });
+            ctx.restore();
+          }
+        },
+        {
+          key: 'selada',
+          title: 'Selada Segar Sehat',
+          plant: 'Selada / Sayur Daun',
+          desc: 'Daun hijau cerah segar tanpa bercak',
+          draw: (ctx, w, h) => {
+            ctx.fillStyle = '#182C1E'; ctx.fillRect(0, 0, w, h);
+            ctx.save(); ctx.translate(w/2, h/2);
+            const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 115);
+            g.addColorStop(0, '#4ADE80'); g.addColorStop(1, '#15803D');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.ellipse(0, 0, 110, 78, 0, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = '#BBF7D0'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-100, 0); ctx.lineTo(100, 0); ctx.stroke();
+            ctx.restore();
+          }
+        }
+      ];
+
+      const grid = document.getElementById('demo-samples-grid');
+      grid.innerHTML = '';
+      samples.forEach(s => {
+        const c = document.createElement('canvas'); c.width = 400; c.height = 260;
+        s.draw(c.getContext('2d'), 400, 260);
+        const url = c.toDataURL('image/jpeg', 0.9);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'text-left rounded-2xl border border-sage-border hover:border-forest-600 bg-white overflow-hidden transition-all shadow-sm group';
+        btn.onclick = () => {
+          selectPlantType(s.plant);
+          state.selectedDemoKey = s.key;
+          setPreviewImage(url);
+          showToast(`Contoh "${s.title}" siap dianalisis!`, 'success');
+        };
+        btn.innerHTML = `
+          <div class="h-28 overflow-hidden bg-forest-900"><img src="${url}" alt="${s.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" /></div>
+          <div class="p-3"><p class="font-display font-bold text-sm text-forest-900">${s.title}</p><p class="text-[11px] text-sage-muted mt-0.5">${s.desc}</p></div>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    // Smart Offline Simulation Fallback (Never crashes even without internet / API key)
+    function getSmartSimulationResult() {
+      const key = state.selectedDemoKey || (state.selectedPlantType === 'Tomat' ? 'tomat' : state.selectedPlantType.includes('Selada') ? 'selada' : 'cabai');
+      const presets = {
+        cabai: {
+          nama_tanaman: 'Cabai Rawit / Pot',
+          nama_kondisi: 'Keriting Daun karena Kutu Daun',
+          istilah_ilmiah: 'Aphids / Thrips',
+          tingkat_keparahan: 'Sedang',
+          skor_keyakinan: 88,
+          ringkasan_awam: 'Daun cabaimu tampak mengerut dan melengkung karena ada serangga sangat kecil (kutu daun/thrips) yang mengisap sari daun muda. Tenang saja, ini sangat sering terjadi pada cabai pot dan bisa disembuhkan dengan bahan dapur!',
+          gejala_terdeteksi: ['Daun muda mengerut', 'Tepi daun melengkung', 'Bercak keperakan tipis'],
+          penyebab_utama: 'Serangan hama kecil di balik daun akibat udara sekitar pot yang agak pengap atau kurang disemprot air.',
+          langkah_penanganan: [
+            { judul: 'Pisahkan pot sementara', deskripsi: 'Geser pot cabai sedikit menjauh dari tanaman lain agar kutu tidak melompat.', waktu: 'Hari ini' },
+            { judul: 'Semprot air bawang putih', deskripsi: 'Semprotkan ramuan bawang putih ke bagian bawah daun secara merata di sore hari.', waktu: 'Setiap 2 hari' },
+            { judul: 'Pangkas pucuk yang sangat parah', deskripsi: 'Gunting 2-3 helai daun yang sudah terlalu keriting agar tunas baru tumbuh sehat.', waktu: 'Hari ke-3' }
+          ],
+          ramuan_rumahan: [
+            { nama: 'Semprotan Bawang Putih', bahan: ['3 siung bawang putih', '1 liter air bersih', '2 tetes sabun cuci piring cair'], cara_pakai: 'Haluskan bawang putih, rendam di air 2 jam, saring, tambahkan 2 tetes sabun cair. Semprot ke balik daun sore hari.' }
+          ],
+          boleh_dilakukan: ['Menyemprot di sore hari saat matahari sudah teduh', 'Rutin memeriksa bagian bawah daun muda'],
+          jangan_dilakukan: ['Menyemprot saat siang terik karena daun bisa gosong', 'Menggunakan sabun cuci piring terlalu banyak'],
+          tips_pencegahan: [
+            { judul: 'Beri Jarak Antar Pot', detail: 'Sisakan jarak minimal 15-20 cm antar pot di balkon agar sirkulasi udara lancar.' },
+            { judul: 'Sinar Matahari Pagi', detail: 'Pastikan cabai mendapat matahari langsung 5-6 jam setiap hari.' }
+          ],
+          rekomendasi_pengingat: [{ judul: 'Semprot air bawang putih pada Cabai', kategori: 'Penyemprotan' }]
+        },
+        tomat: {
+          nama_tanaman: 'Tomat Pot',
+          nama_kondisi: 'Bercak Daun Coklat (Jamur)',
+          istilah_ilmiah: 'Early Blight (Alternaria solani)',
+          tingkat_keparahan: 'Sedang',
+          skor_keyakinan: 85,
+          ringkasan_awam: 'Muncul bercak cokelat dengan lingkaran kuning pada daun tomatmu. Ini disebabkan oleh jamur yang suka tumbuh ketika daun sering basah atau udara balkon terlalu lembap.',
+          gejala_terdeteksi: ['Bercak cokelat bulat', 'Lingkaran kuning di tepi bercak', 'Mulai dari daun bawah'],
+          penyebab_utama: 'Daun sering terkena cipratan air saat penyiraman sore/malam sehingga jamur mudah menempel.',
+          langkah_penanganan: [
+            { judul: 'Gunting daun yang berbercak', deskripsi: 'Potong daun yang sudah banyak bercak cokelat dan buang ke tempat sampah (jangan ditaruh di tanah pot).', waktu: 'Hari ini' },
+            { judul: 'Ubah cara menyiram', deskripsi: 'Siram air langsung ke permukaan tanah pot di pagi hari, usahakan daun tetap kering.', waktu: 'Setiap pagi' },
+            { judul: 'Semprot larutan baking soda', deskripsi: 'Semprot tipis larutan baking soda untuk menghentikan penyebaran spora jamur.', waktu: '3 hari sekali' }
+          ],
+          ramuan_rumahan: [
+            { nama: 'Semprotan Anti-Jamur Baking Soda', bahan: ['1/2 sendok teh baking soda', '1 liter air bersih', '2 tetes minyak sayur'], cara_pakai: 'Aduk rata semua bahan dalam botol semprot, lalu semprotkan tipis ke daun yang masih sehat di pagi hari.' }
+          ],
+          boleh_dilakukan: ['Menyiram langsung ke tanah pot di pagi hari', 'Membersihkan gunting setelah memangkas daun sakit'],
+          jangan_dilakukan: ['Menyiram daun tomat di malam hari', 'Membiarkan daun sakit jatuh membusuk di atas tanah pot'],
+          tips_pencegahan: [
+            { judul: 'Gunakan Mulsa Kering', detail: 'Tutup permukaan tanah pot dengan sekam kering agar tanah tidak menciprat ke daun saat disiram.' },
+            { judul: 'Pangkas Daun Bawah', detail: 'Buang daun paling bawah yang menyentuh tanah.' }
+          ],
+          rekomendasi_pengingat: [{ judul: 'Siram tanah pot Tomat (pagi hari)', kategori: 'Penyiraman' }]
+        },
+        selada: {
+          nama_tanaman: 'Selada / Sayuran Daun',
+          nama_kondisi: 'Tanaman Sehat & Segar!',
+          istilah_ilmiah: 'Kondisi Optimal',
+          tingkat_keparahan: 'Sehat',
+          skor_keyakinan: 94,
+          ringkasan_awam: 'Kabar baik! Tanamanmu terlihat sangat sehat, hijau segar merata, dan tidak ada tanda-tanda serangan hama maupun jamur. Pertahankan cara perawatanmu sekarang ya!',
+          gejala_terdeteksi: ['Daun hijau segar merata', 'Tidak ada bercak atau lubang', 'Pertumbuhan normal'],
+          penyebab_utama: 'Pencahayaan, penyiraman, dan nutrisi media tanam sudah seimbang.',
+          langkah_penanganan: [
+            { judul: 'Lanjutkan penyiraman rutin', deskripsi: 'Cek kelembapan tanah dengan jari setiap pagi sebelum menyiram.', waktu: 'Setiap pagi' },
+            { judul: 'Beri nutrisi ringan berkala', deskripsi: 'Tambahkan sedikit kompos atau air cucian beras 1 minggu sekali agar daun makin renyah.', waktu: 'Seminggu sekali' }
+          ],
+          ramuan_rumahan: [
+            { nama: 'Pupuk Air Cucian Beras', bahan: ['1 gelas air bilasan beras pertama'], cara_pakai: 'Siramkan langsung ke tanah pot (bukan ke daun) seminggu sekali sebagai vitamin alami.' }
+          ],
+          boleh_dilakukan: ['Memanen daun bagian luar lebih dulu agar tanaman terus tumbuh', 'Menaruh di tempat terang yang teduh dari hujan deras'],
+          jangan_dilakukan: ['Menyiram berlebihan sampai air menggenang di pot'],
+          tips_pencegahan: [
+            { judul: 'Cek Rutin Mingguan', detail: 'Luangkan 1 menit seminggu sekali untuk mengintip bagian balik daun.' }
+          ],
+          rekomendasi_pengingat: [{ judul: 'Beri pupuk air cucian beras untuk Selada', kategori: 'Pemupukan' }]
+        }
+      };
+      return presets[key] || presets.cabai;
+    }
+
+    async function analyzePlantImage() {
+      if (!state.previewBase64) return;
+      const overlay = document.getElementById('scanning-overlay');
+      const btn = document.getElementById('btn-analyze-ai');
+      overlay.classList.remove('hidden');
+      btn.disabled = true;
+
+      let diagnosisData = null;
+      const mode = state.settings.aiMode;
+
+      try {
+        if (mode === 'simulasi') {
+          await new Promise(r => setTimeout(r, 1200));
+          diagnosisData = getSmartSimulationResult();
+        } else if (mode === 'custom' && state.settings.customUrl) {
+          const res = await fetch(state.settings.customUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image_base64: state.previewBase64.split(',')[1], plant_type: state.selectedPlantType })
+          });
+          if (!res.ok) throw new Error('Custom API error');
+          diagnosisData = await res.json();
+        } else {
+          // Gemini AI Vision
+          const apiKey = state.settings.geminiApiKey || "";
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+          const base64Clean = state.previewBase64.split(',')[1];
+
+          const payload = {
+            systemInstruction: { parts: [{ text: state.settings.skillPrompt || DEFAULT_SKILL_PROMPT }] },
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: `Analisis foto tanaman urban farming ini (perkiraan jenis: ${state.selectedPlantType}). Kembalikan JSON sesuai skema.` },
+                { inlineData: { mimeType: 'image/jpeg', data: base64Clean } }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  nama_tanaman: { type: 'STRING' },
+                  nama_kondisi: { type: 'STRING' },
+                  istilah_ilmiah: { type: 'STRING' },
+                  tingkat_keparahan: { type: 'STRING', enum: ['Sehat', 'Ringan', 'Sedang', 'Perlu Tindakan Cepat'] },
+                  skor_keyakinan: { type: 'INTEGER' },
+                  ringkasan_awam: { type: 'STRING' },
+                  gejala_terdeteksi: { type: 'ARRAY', items: { type: 'STRING' } },
+                  penyebab_utama: { type: 'STRING' },
+                  langkah_penanganan: { type: 'ARRAY', items: { type: 'OBJECT', properties: { judul: { type: 'STRING' }, deskripsi: { type: 'STRING' }, waktu: { type: 'STRING' } } } },
+                  ramuan_rumahan: { type: 'ARRAY', items: { type: 'OBJECT', properties: { nama: { type: 'STRING' }, bahan: { type: 'ARRAY', items: { type: 'STRING' } }, cara_pakai: { type: 'STRING' } } } },
+                  boleh_dilakukan: { type: 'ARRAY', items: { type: 'STRING' } },
+                  jangan_dilakukan: { type: 'ARRAY', items: { type: 'STRING' } },
+                  tips_pencegahan: { type: 'ARRAY', items: { type: 'OBJECT', properties: { judul: { type: 'STRING' }, detail: { type: 'STRING' } } } },
+                  rekomendasi_pengingat: { type: 'ARRAY', items: { type: 'OBJECT', properties: { judul: { type: 'STRING' }, kategori: { type: 'STRING' } } } }
+                }
+              }
+            }
+          };
+
+          const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          if (!res.ok) throw new Error('Gemini API unavailable');
+          const result = await res.json();
+          const raw = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!raw) throw new Error('Empty response');
+          diagnosisData = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
+        }
+      } catch (err) {
+        // Smooth fallback to Smart Simulation so app never crashes offline / without API key
+        console.warn('Fallback ke Mode Simulasi Cerdas:', err.message);
+        diagnosisData = getSmartSimulationResult();
+        showToast('Menggunakan Mode Simulasi Cerdas (offline/tanpa API Key).', 'info');
+      } finally {
+        overlay.classList.add('hidden');
+        btn.disabled = false;
+      }
+
+      const record = {
+        id: 'scan-' + Date.now(),
+        userId: state.user.id,
+        timestamp: new Date().toISOString(),
+        image: state.previewBase64,
+        checkedSteps: [],
+        ...diagnosisData
+      };
+
+      state.history.unshift(record);
+      if (state.history.length > 40) state.history.pop();
+      saveHistory();
+
+      renderDiagnosisReport(record);
+      navigateTo('hasil');
+    }
+
+    // =========================================================================
+    // 7. HASIL DIAGNOSA & MINI CHAT
+    // =========================================================================
+    function renderDiagnosisReport(record) {
+      state.activeDiagnosis = record;
+      state.followUpMessages = [
+        { role: 'model', text: `Halo! Saya sudah memeriksa **${record.nama_kondisi}** pada **${record.nama_tanaman}**. Ada hal yang masih bingung tentang perawatannya?` }
+      ];
+
+      const threshold = state.settings.threshold || 70;
+      document.getElementById('threshold-display').textContent = threshold;
+      document.getElementById('low-confidence-banner').classList.toggle('hidden', record.skor_keyakinan >= threshold);
+
+      document.getElementById('res-image').src = record.image;
+      document.getElementById('res-plant-name').textContent = record.nama_tanaman || 'Tanaman Pot';
+      document.getElementById('res-condition-name').textContent = record.nama_kondisi || 'Hasil Identifikasi';
+      document.getElementById('res-scientific-name').textContent = record.istilah_ilmiah || '';
+
+      const sev = record.tingkat_keparahan || 'Sedang';
+      const sevBadge = document.getElementById('res-severity-badge');
+      sevBadge.textContent = sev;
+      sevBadge.className = `px-3 py-1 rounded-full text-xs font-bold ${getSeverityBadgeClass(sev)}`;
+
+      // Ring Animation
+      const score = Math.max(0, Math.min(100, Number(record.skor_keyakinan) || 0));
+      const circ = 2 * Math.PI * 34;
+      const ring = document.getElementById('res-confidence-ring');
+      ring.style.stroke = score >= threshold ? '#10B981' : '#D97706';
+      ring.style.strokeDashoffset = circ;
+      document.getElementById('res-confidence-text').textContent = `${score}%`;
+      setTimeout(() => { ring.style.strokeDashoffset = circ - (score / 100) * circ; }, 80);
+
+      document.getElementById('res-symptoms').innerHTML = (record.gejala_terdeteksi || []).map(g =>
+        `<span class="px-2.5 py-1 rounded-lg bg-sage-bg border border-sage-border text-xs font-semibold text-forest-800">• ${escapeHtml(g)}</span>`
+      ).join('');
+
+      document.getElementById('res-summary').textContent = record.ringkasan_awam || '';
+      document.getElementById('res-cause').textContent = record.penyebab_utama || '';
+
+      renderCareSteps();
+
+      document.getElementById('res-remedies-list').innerHTML = (record.ramuan_rumahan || []).map(r => `
+        <div class="p-4 rounded-2xl bg-sage-bg/70 border border-sage-border space-y-2">
+          <h4 class="font-display font-bold text-sm sm:text-base text-forest-900">${escapeHtml(r.nama)}</h4>
+          <div class="flex flex-wrap gap-1.5">
+            ${(r.bahan || []).map(b => `<span class="px-2.5 py-0.5 rounded-full bg-white border border-sage-border text-[11px] font-semibold text-forest-800">${escapeHtml(b)}</span>`).join('')}
+          </div>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(r.cara_pakai)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('res-do-list').innerHTML = (record.boleh_dilakukan || []).map(i =>
+        `<li class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-botanical-emerald shrink-0 mt-0.5"></i><span>${escapeHtml(i)}</span></li>`
+      ).join('');
+
+      document.getElementById('res-dont-list').innerHTML = (record.jangan_dilakukan || []).map(i =>
+        `<li class="flex items-start gap-2"><i data-lucide="x-circle" class="w-4 h-4 text-botanical-coral shrink-0 mt-0.5"></i><span>${escapeHtml(i)}</span></li>`
+      ).join('');
+
+      document.getElementById('res-prevention-list').innerHTML = (record.tips_pencegahan || []).map(p => `
+        <div class="p-4 rounded-2xl bg-sage-bg/60 border border-sage-border space-y-1">
+          <h4 class="font-display font-bold text-sm text-forest-900">${escapeHtml(p.judul)}</h4>
+          <p class="text-xs text-sage-muted leading-relaxed">${escapeHtml(p.detail)}</p>
+        </div>
+      `).join('');
+
+      switchCareTab('penanganan');
+      renderFollowUpChat();
+      lucide.createIcons();
+    }
+
+    function renderCareSteps() {
+      const rec = state.activeDiagnosis;
+      if (!rec) return;
+      const steps = rec.langkah_penanganan || [];
+      const checked = rec.checkedSteps || [];
+      const pct = steps.length ? Math.round((checked.length / steps.length) * 100) : 0;
+      document.getElementById('care-progress-text').textContent = `${pct}% Selesai`;
+      document.getElementById('care-progress-bar').style.width = `${pct}%`;
+
+      document.getElementById('res-steps-list').innerHTML = steps.map((s, idx) => {
+        const done = checked.includes(idx);
+        return `
+          <div class="p-4 rounded-2xl border ${done ? 'bg-emerald-50/60 border-emerald-200' : 'bg-white border-sage-border'} flex items-start gap-3.5 transition-all">
+            <button onclick="toggleCareStep(${idx})" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${done ? 'bg-botanical-emerald border-botanical-emerald text-white' : 'border-sage-border'}">
+              ${done ? '<i data-lucide="check" class="w-4 h-4"></i>' : `<span class="text-xs font-bold text-sage-muted">${idx + 1}</span>`}
+            </button>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="font-display font-bold text-sm text-forest-900 ${done ? 'line-through opacity-70' : ''}">${escapeHtml(s.judul)}</h4>
+                ${s.waktu ? `<span class="text-[11px] text-sage-muted font-medium">⏱ ${escapeHtml(s.waktu)}</span>` : ''}
+              </div>
+              <p class="text-xs sm:text-sm text-sage-muted mt-0.5 leading-relaxed">${escapeHtml(s.deskripsi)}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function toggleCareStep(idx) {
+      const rec = state.activeDiagnosis;
+      if (!rec) return;
+      rec.checkedSteps = rec.checkedSteps || [];
+      const i = rec.checkedSteps.indexOf(idx);
+      if (i >= 0) rec.checkedSteps.splice(i, 1); else rec.checkedSteps.push(idx);
+      saveHistory();
+      renderCareSteps();
+    }
+
+    function switchCareTab(tab) {
+      ['penanganan', 'ramuan', 'do-dont', 'pencegahan'].forEach(t => {
+        const active = t === tab;
+        document.getElementById(`care-tab-${t}`).className = active
+          ? 'care-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-forest-800 text-white shadow-sm transition-all'
+          : 'care-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 text-sage-muted hover:text-forest-900 transition-all';
+        document.getElementById(`care-panel-${t}`).classList.toggle('hidden', !active);
+      });
+    }
+
+    function createRemindersFromDiagnosis() {
+      const rec = state.activeDiagnosis;
+      if (!rec) return;
+      const today = new Date().toISOString().split('T')[0];
+      const list = rec.rekomendasi_pengingat && rec.rekomendasi_pengingat.length
+        ? rec.rekomendasi_pengingat
+        : [{ judul: `Perawatan ${rec.nama_tanaman}: ${rec.nama_kondisi}`, kategori: 'Penyemprotan' }];
+
+      list.forEach((r, i) => {
+        state.reminders.unshift({
+          id: `rem-${Date.now()}-${i}`,
+          userId: state.user.id,
+          title: r.judul,
+          category: r.kategori || 'Penyiraman',
+          date: today,
+          done: false
+        });
+      });
+      saveReminders();
+      showToast('Pengingat perawatan berhasil ditambahkan!', 'success');
+    }
+
+    function renderFollowUpChat() {
+      const box = document.getElementById('followup-chat-messages');
+      box.innerHTML = state.followUpMessages.map(m => `
+        <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[85%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+            m.role === 'user' ? 'bg-forest-800 text-white rounded-br-sm' : 'bg-white border border-sage-border text-slate-800 rounded-bl-sm shadow-sm'
+          }">${escapeHtml(m.text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</div>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendFollowUpQuestion(e) {
+      e.preventDefault();
+      const input = document.getElementById('followup-chat-input');
+      const q = input.value.trim();
+      if (!q || !state.activeDiagnosis) return;
+      input.value = '';
+      state.followUpMessages.push({ role: 'user', text: q });
+      state.followUpMessages.push({ role: 'model', text: 'Sedang mengetik...' });
+      renderFollowUpChat();
+
+      try {
+        if (state.settings.aiMode === 'simulasi') throw new Error('Simulasi');
+        const apiKey = state.settings.geminiApiKey || "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const d = state.activeDiagnosis;
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: `${state.settings.skillPrompt}\nJawab singkat (2-3 kalimat) dalam teks biasa. Konteks: ${d.nama_tanaman} - ${d.nama_kondisi}.` }] },
+            contents: [{ role: 'user', parts: [{ text: q }] }]
+          })
+        });
+        if (!res.ok) throw new Error('Fallback');
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        state.followUpMessages[state.followUpMessages.length - 1] = { role: 'model', text: reply || 'Silakan ikuti langkah perawatan di atas secara rutin ya!' };
+      } catch {
+        const d = state.activeDiagnosis;
+        state.followUpMessages[state.followUpMessages.length - 1] = {
+          role: 'model',
+          text: `Untuk kondisi **${d.nama_kondisi}** pada **${d.nama_tanaman}**, lakukan penanganan secara bertahap dan hindari menyiram berlebihan. Kamu juga bisa mengikuti resep bahan rumahan di tab Solusi Alami ya!`
+        };
+      }
+      renderFollowUpChat();
+    }
+
+    // =========================================================================
+    // 8. RIWAYAT, PENGINGAT, & PUSTAKA
+    // =========================================================================
+    function renderHistoryList() {
+      const q = (document.getElementById('history-search').value || '').toLowerCase();
+      const myHistory = state.history.filter(h => h.userId === state.user.id);
+      const filtered = myHistory.filter(h =>
+        (h.nama_tanaman || '').toLowerCase().includes(q) || (h.nama_kondisi || '').toLowerCase().includes(q)
+      );
+      const container = document.getElementById('history-list');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-3xl border border-sage-border"><p class="font-display font-bold text-slate-800">Belum ada riwayat pemeriksaan</p><p class="text-xs text-sage-muted mt-1">Mulai scan tanamanmu di menu Beranda.</p></div>`;
+      } else {
+        container.innerHTML = filtered.map(item => `
+          <div class="bg-white rounded-2xl p-4 border border-sage-border hover:border-forest-600 shadow-soft flex gap-4 items-center transition-all">
+            <img onclick="openHistoryDiagnosis('${item.id}')" src="${item.image}" class="w-20 h-20 rounded-xl object-cover cursor-pointer shrink-0 bg-sage-bg" />
+            <div onclick="openHistoryDiagnosis('${item.id}')" class="flex-1 min-w-0 cursor-pointer">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getSeverityBadgeClass(item.tingkat_keparahan)}">${escapeHtml(item.tingkat_keparahan)}</span>
+                <span class="text-[11px] text-sage-muted">${formatDateIndo(item.timestamp)}</span>
+              </div>
+              <h4 class="font-display font-bold text-base text-forest-900 truncate">${escapeHtml(item.nama_kondisi)}</h4>
+              <p class="text-xs text-sage-muted truncate">${escapeHtml(item.nama_tanaman)} • ${item.skor_keyakinan}% AI</p>
+            </div>
+            <button onclick="confirmDeleteHistory('${item.id}')" class="p-2 rounded-xl text-sage-muted hover:text-botanical-coral hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        `).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function openHistoryDiagnosis(id) {
+      const item = state.history.find(h => h.id === id);
+      if (item) { renderDiagnosisReport(item); navigateTo('hasil'); }
+    }
+
+    function confirmDeleteHistory(id) {
+      openConfirmModal('Hapus Riwayat?', 'Data pemeriksaan ini akan dihapus permanen.', () => {
+        state.history = state.history.filter(h => h.id !== id);
+        saveHistory();
+        renderHistoryList();
+        showToast('Riwayat dihapus.', 'info');
+      });
+    }
+
+    function setReminderFilter(f) {
+      state.reminderFilter = f;
+      document.querySelectorAll('.rfilter-btn').forEach(btn => {
+        const active = btn.dataset.rfilter === f;
+        btn.className = active
+          ? 'rfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-forest-800 text-white'
+          : 'rfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage-bg text-sage-muted';
+      });
+      renderRemindersList();
+    }
+
+    function renderRemindersList() {
+      const mine = state.reminders.filter(r => r.userId === state.user.id);
+      const done = mine.filter(r => r.done).length;
+      const pct = mine.length ? Math.round((done / mine.length) * 100) : 0;
+      document.getElementById('reminders-progress-label').textContent = `${done} / ${mine.length} Selesai`;
+      document.getElementById('reminders-progress-bar').style.width = `${pct}%`;
+
+      const filtered = mine.filter(r => state.reminderFilter === 'ACTIVE' ? !r.done : state.reminderFilter === 'DONE' ? r.done : true);
+      const container = document.getElementById('reminders-list');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="text-center py-10 bg-white rounded-3xl border border-sage-border"><p class="font-display font-bold text-slate-800">Belum ada pengingat</p></div>`;
+      } else {
+        container.innerHTML = filtered.map(r => `
+          <div class="bg-white rounded-2xl p-4 border border-sage-border shadow-soft flex items-center gap-3.5 ${r.done ? 'opacity-70' : ''}">
+            <button onclick="toggleReminderDone('${r.id}')" class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${r.done ? 'bg-botanical-emerald border-botanical-emerald text-white' : 'border-sage-border'}">
+              ${r.done ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+            </button>
+            <div class="flex-1 min-w-0">
+              <p class="font-semibold text-sm text-slate-800 ${r.done ? 'line-through text-sage-muted' : ''}">${escapeHtml(r.title)}</p>
+              <p class="text-[11px] text-sage-muted mt-0.5">${escapeHtml(r.category)} • ${formatDateIndo(r.date)}</p>
+            </div>
+            <button onclick="deleteReminder('${r.id}')" class="p-2 rounded-xl text-sage-muted hover:text-botanical-coral hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        `).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleReminderDone(id) {
+      const r = state.reminders.find(x => x.id === id);
+      if (r) { r.done = !r.done; saveReminders(); renderRemindersList(); }
+    }
+
+    function deleteReminder(id) {
+      state.reminders = state.reminders.filter(x => x.id !== id);
+      saveReminders(); renderRemindersList(); showToast('Pengingat dihapus.', 'info');
+    }
+
+    function openReminderModal() {
+      document.getElementById('rem-title').value = '';
+      document.getElementById('rem-date').value = new Date().toISOString().split('T')[0];
+      openModal('modal-reminder');
+    }
+
+    function submitNewReminder(e) {
+      e.preventDefault();
+      state.reminders.unshift({
+        id: 'rem-' + Date.now(),
+        userId: state.user.id,
+        title: document.getElementById('rem-title').value.trim(),
+        category: document.getElementById('rem-category').value,
+        date: document.getElementById('rem-date').value,
+        done: false
+      });
+      saveReminders();
+      closeModal('modal-reminder');
+      renderRemindersList();
+      showToast('Pengingat ditambahkan!', 'success');
+    }
+
+    // Pustaka Tanaman (Read-Only for Pengguna, Full CRUD for Admin)
+    function renderKnowledgeBase() {
+      const isAdmin = state.user.role === 'Admin';
+      document.getElementById('btn-admin-add-kb').classList.toggle('hidden', !isAdmin);
+      document.getElementById('pustaka-heading').textContent = isAdmin ? 'Pustaka Penyakit (CRUD)' : 'Pustaka Tanaman';
+
+      document.getElementById('kb-category-filters').innerHTML = KB_CATEGORIES.map(c => `
+        <button onclick="setKBCategory('${c}')" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+          state.kbCategoryFilter === c ? 'bg-forest-800 text-white' : 'bg-white border border-sage-border text-sage-muted hover:text-forest-900'
+        }">${c}</button>
+      `).join('');
+
+      const q = (document.getElementById('kb-search').value || '').toLowerCase();
+      const filtered = state.kb.filter(a => {
+        const matchCat = state.kbCategoryFilter === 'Semua' || a.category === state.kbCategoryFilter;
+        const matchQ = a.title.toLowerCase().includes(q) || a.symptoms.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById('kb-grid').innerHTML = filtered.map(a => `
+        <div class="bg-white rounded-3xl p-5 border border-sage-border hover:border-forest-600 shadow-soft flex flex-col justify-between gap-4 transition-all">
+          <div class="space-y-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-800 text-xs font-bold">${escapeHtml(a.category)}</span>
+            <h4 class="font-display font-bold text-lg text-forest-900 leading-snug">${escapeHtml(a.title)}</h4>
+            <p class="text-xs text-sage-muted line-clamp-2 leading-relaxed">${escapeHtml(a.symptoms)}</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-sage-border/60">
+            <button onclick="openKBDetail('${a.id}')" class="text-xs font-bold text-forest-700 hover:text-forest-900 inline-flex items-center gap-1">
+              <span>Baca Panduan</span><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+            ${isAdmin ? `
+              <div class="flex gap-1.5">
+                <button onclick="openArticleModal('${a.id}')" class="p-1.5 rounded-lg bg-sage-bg hover:bg-forest-50 text-forest-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button onclick="confirmDeleteArticle('${a.id}')" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-botanical-coral"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function setKBCategory(cat) { state.kbCategoryFilter = cat; renderKnowledgeBase(); }
+
+    function openKBDetail(id) {
+      const a = state.kb.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById('kbd-category').textContent = a.category;
+      document.getElementById('kbd-title').textContent = a.title;
+      document.getElementById('kbd-symptoms').textContent = a.symptoms;
+      document.getElementById('kbd-treatment').textContent = a.treatment;
+      document.getElementById('kbd-prevention').textContent = a.prevention;
+      openModal('modal-kb-detail');
+    }
+
+    function openArticleModal(id = null) {
+      const isEdit = Boolean(id);
+      document.getElementById('article-modal-title').textContent = isEdit ? 'Edit Artikel Penyakit' : 'Tambah Artikel Penyakit';
+      if (isEdit) {
+        const a = state.kb.find(x => x.id === id);
+        document.getElementById('art-id').value = a.id;
+        document.getElementById('art-title').value = a.title;
+        document.getElementById('art-category').value = a.category;
+        document.getElementById('art-symptoms').value = a.symptoms;
+        document.getElementById('art-treatment').value = a.treatment;
+        document.getElementById('art-prevention').value = a.prevention;
+      } else {
+        document.getElementById('art-id').value = '';
+        document.getElementById('art-title').value = '';
+        document.getElementById('art-symptoms').value = '';
+        document.getElementById('art-treatment').value = '';
+        document.getElementById('art-prevention').value = '';
+      }
+      openModal('modal-article-form');
+    }
+
+    function submitArticleForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('art-id').value;
+      const item = {
+        id: id || 'kb-' + Date.now(),
+        title: document.getElementById('art-title').value.trim(),
+        category: document.getElementById('art-category').value,
+        symptoms: document.getElementById('art-symptoms').value.trim(),
+        treatment: document.getElementById('art-treatment').value.trim(),
+        prevention: document.getElementById('art-prevention').value.trim()
+      };
+      if (id) {
+        const idx = state.kb.findIndex(x => x.id === id);
+        if (idx >= 0) state.kb[idx] = item;
+      } else {
+        state.kb.unshift(item);
+      }
+      saveKB(); closeModal('modal-article-form'); renderKnowledgeBase();
+      showToast('Artikel pustaka disimpan!', 'success');
+    }
+
+    function confirmDeleteArticle(id) {
+      openConfirmModal('Hapus Artikel?', 'Artikel akan dihapus dari Pustaka Tanaman.', () => {
+        state.kb = state.kb.filter(x => x.id !== id);
+        saveKB(); renderKnowledgeBase(); showToast('Artikel dihapus.', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 9. ADMIN DASHBOARD, AI SETTINGS & SYSTEM DATA
+    // =========================================================================
+    function renderAdminDashboard() {
+      document.getElementById('adm-stat-kb').textContent = state.kb.length;
+      document.getElementById('adm-stat-scans').textContent = state.history.length;
+      document.getElementById('adm-stat-aimode').textContent = getAIModeLabel(state.settings.aiMode);
+      document.getElementById('adm-stat-threshold').textContent = `${state.settings.threshold}%`;
+    }
+
+    function getAIModeLabel(m) {
+      return m === 'custom' ? 'Custom API' : m === 'simulasi' ? 'Simulasi Cerdas' : 'Gemini AI Vision';
+    }
+
+    function updateAIModeBadgeText() {
+      document.getElementById('topbar-ai-mode-text').textContent = getAIModeLabel(state.settings.aiMode);
+    }
+
+    function syncAdminAIUI() {
+      document.querySelectorAll('input[name="ai-mode"]').forEach(r => r.checked = r.value === state.settings.aiMode);
+      document.getElementById('setting-gemini-key').value = state.settings.geminiApiKey || '';
+      document.getElementById('setting-custom-url').value = state.settings.customUrl || '';
+      document.getElementById('setting-threshold').value = state.settings.threshold || 70;
+      document.getElementById('setting-threshold-val').textContent = `${state.settings.threshold || 70}%`;
+      document.getElementById('setting-skill-prompt').value = state.settings.skillPrompt || DEFAULT_SKILL_PROMPT;
+      onAIModeChange();
+    }
+
+    function onAIModeChange() {
+      const val = document.querySelector('input[name="ai-mode"]:checked')?.value || 'gemini';
+      document.getElementById('admin-gemini-key-wrap').classList.toggle('hidden', val !== 'gemini');
+      document.getElementById('admin-custom-url-wrap').classList.toggle('hidden', val !== 'custom');
+    }
+
+    function resetSkillToDefault() {
+      document.getElementById('setting-skill-prompt').value = DEFAULT_SKILL_PROMPT;
+      showToast('Skill Prompt dikembalikan ke bawaan. Klik Simpan untuk menerapkan.', 'info');
+    }
+
+    function saveAdminAISettings() {
+      state.settings.aiMode = document.querySelector('input[name="ai-mode"]:checked')?.value || 'gemini';
+      state.settings.geminiApiKey = document.getElementById('setting-gemini-key').value.trim();
+      state.settings.customUrl = document.getElementById('setting-custom-url').value.trim();
+      state.settings.threshold = parseInt(document.getElementById('setting-threshold').value, 10) || 70;
+      state.settings.skillPrompt = document.getElementById('setting-skill-prompt').value.trim() || DEFAULT_SKILL_PROMPT;
+      saveSettings();
+      updateAIModeBadgeText();
+      showToast('Pengaturan AI & Skill berhasil disimpan!', 'success');
+    }
+
+    function exportSystemBackup() {
+      const backup = {
+        app: 'Doctor Plant System Backup',
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        kb: state.kb,
+        history: state.history,
+        reminders: state.reminders
+      };
+      downloadJSON(backup, `doctor-plant-system-backup-${new Date().toISOString().split('T')[0]}.json`);
+      showToast('Backup sistem JSON berhasil diunduh!', 'success');
+    }
+
+    function importSystemBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.settings) { state.settings = { ...DEFAULT_SETTINGS, ...data.settings }; saveSettings(); }
+          if (Array.isArray(data.kb)) { state.kb = data.kb; saveKB(); }
+          if (Array.isArray(data.history)) { state.history = data.history; saveHistory(); }
+          if (Array.isArray(data.reminders)) { state.reminders = data.reminders; saveReminders(); }
+          updateAIModeBadgeText();
+          showToast('Backup sistem berhasil dipulihkan!', 'success');
+        } catch {
+          showToast('File JSON backup tidak valid.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function confirmResetSystem() {
+      openConfirmModal('Reset Semua Data Sistem?', 'Seluruh data lokal (Pustaka, Pengaturan AI, Skill, Riwayat, Pengingat) akan dikembalikan ke awal.', () => {
+        Object.values(KEYS).forEach(k => localStorage.removeItem(k));
+        location.reload();
+      });
+    }
+
+    // =========================================================================
+    // 10. UTILITIES
+    // =========================================================================
+    function downloadJSON(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openConfirmModal(title, msg, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      document.getElementById('confirm-ok-btn').onclick = () => { closeModal('modal-confirm'); onOk(); };
+      openModal('modal-confirm');
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const cls = {
+        success: 'bg-forest-800 text-white border-forest-700',
+        error: 'bg-botanical-coral text-white border-red-700',
+        warning: 'bg-amber-600 text-white border-amber-700',
+        info: 'bg-slate-800 text-white border-slate-700'
+      }[type] || 'bg-slate-800 text-white';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-semibold animate-fade-in ${cls}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 3000);
+    }
+
+    function getSeverityBadgeClass(sev) {
+      if (sev === 'Sehat') return 'bg-emerald-100 text-forest-800';
+      if (sev === 'Ringan') return 'bg-amber-100 text-amber-800';
+      if (sev === 'Sedang') return 'bg-orange-100 text-orange-800';
+      return 'bg-red-100 text-botanical-coral';
+    }
+
+    function formatDateIndo(str) {
+      if (!str) return '-';
+      const d = new Date(str);
+      return isNaN(d) ? str : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+    }
+
+    // =========================================================================
+    // 11. BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAllData();
+      initScanControls();
+      setReminderFilter('ALL');
+      renderAppShell();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
